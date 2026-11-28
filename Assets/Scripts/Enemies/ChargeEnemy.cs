@@ -111,6 +111,7 @@ public class ChargeEnemy : Enemy
                     chargeDirection.Normalize();
                     SetTelegraph(false);
                     SetHeldAnim(EnemyVisual.Held.Action);
+                    CombatEvents.RaiseChargeStarted(transform.position);
                     phase = Phase.Charging;
                     timer = chargeLength / chargeSpeed;
                 }

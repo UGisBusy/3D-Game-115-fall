@@ -9,6 +9,7 @@ namespace EffectSystem
     ///   A Wave starts / the last Wave is cleared -> an effect (the second one at the Star)
     ///   A group of Enemies appears              -> an effect at its spawn area
     ///   An Enemy dies                           -> an effect on it
+    ///   Heavy slams / Charge rushes / Jump takes off, lands -> an effect on it
     ///   A shield absorbs a fireball / breaks    -> an effect on the shield
     ///   The Bow is charging                     -> a loop that rises in pitch with the charge
     ///   The charge is full / the Player fires / a fireball hits anything -> an effect there (the hit is the explosion)
@@ -33,6 +34,22 @@ namespace EffectSystem
         [Header("Enemies")]
         [SerializeField]
         private Effect enemyDied;
+
+        [Tooltip("Heavy Enemy: the slam lands.")]
+        [SerializeField]
+        private Effect heavySlam;
+
+        [Tooltip("Charge Enemy: the rush begins.")]
+        [SerializeField]
+        private Effect chargeRush;
+
+        [Tooltip("Jump Enemy: takes off.")]
+        [SerializeField]
+        private Effect enemyJump;
+
+        [Tooltip("Jump Enemy: lands.")]
+        [SerializeField]
+        private Effect enemyLand;
 
         [SerializeField]
         private Effect shieldBlocked;
@@ -128,6 +145,10 @@ namespace EffectSystem
             CombatEvents.AllWavesCleared += OnAllWavesCleared;
             CombatEvents.EnemiesSpawned += OnEnemiesSpawned;
             CombatEvents.EnemyDied += OnEnemyDied;
+            CombatEvents.HeavySlammed += OnHeavySlammed;
+            CombatEvents.ChargeStarted += OnChargeStarted;
+            CombatEvents.EnemyJumped += OnEnemyJumped;
+            CombatEvents.EnemyLanded += OnEnemyLanded;
             CombatEvents.ShieldBlocked += OnShieldBlocked;
             CombatEvents.ShieldBroken += OnShieldBroken;
             CombatEvents.ProjectileImpact += OnProjectileImpact;
@@ -141,6 +162,10 @@ namespace EffectSystem
             CombatEvents.AllWavesCleared -= OnAllWavesCleared;
             CombatEvents.EnemiesSpawned -= OnEnemiesSpawned;
             CombatEvents.EnemyDied -= OnEnemyDied;
+            CombatEvents.HeavySlammed -= OnHeavySlammed;
+            CombatEvents.ChargeStarted -= OnChargeStarted;
+            CombatEvents.EnemyJumped -= OnEnemyJumped;
+            CombatEvents.EnemyLanded -= OnEnemyLanded;
             CombatEvents.ShieldBlocked -= OnShieldBlocked;
             CombatEvents.ShieldBroken -= OnShieldBroken;
             CombatEvents.ProjectileImpact -= OnProjectileImpact;
@@ -155,6 +180,14 @@ namespace EffectSystem
         private void OnEnemiesSpawned(Vector3 at) => enemiesSpawned.Play(at, masterVolume);
 
         private void OnEnemyDied(Vector3 at) => enemyDied.Play(at, masterVolume);
+
+        private void OnHeavySlammed(Vector3 at) => heavySlam.Play(at, masterVolume);
+
+        private void OnChargeStarted(Vector3 at) => chargeRush.Play(at, masterVolume);
+
+        private void OnEnemyJumped(Vector3 at) => enemyJump.Play(at, masterVolume);
+
+        private void OnEnemyLanded(Vector3 at) => enemyLand.Play(at, masterVolume);
 
         private void OnShieldBlocked(Vector3 at) => shieldBlocked.Play(at, masterVolume);
 

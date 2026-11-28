@@ -19,6 +19,12 @@ public static class CombatEvents
     // Raised by an Enemy when it dies. (middle of its body)
     public static event Action<Vector3> EnemyDied;
 
+    // Enemy attacks. (the enemy's position, at its feet)
+    public static event Action<Vector3> HeavySlammed; // HeavyEnemy: the slam lands
+    public static event Action<Vector3> ChargeStarted; // ChargeEnemy: the rush begins (end of the windup)
+    public static event Action<Vector3> EnemyJumped; // JumpEnemy: takes off
+    public static event Action<Vector3> EnemyLanded; // JumpEnemy: lands
+
     // Raised by an EnemyShield that absorbs a fireball / is broken by a dash. (shield position)
     public static event Action<Vector3> ShieldBlocked;
     public static event Action<Vector3> ShieldBroken;
@@ -35,6 +41,14 @@ public static class CombatEvents
 
     public static void RaiseEnemyDied(Vector3 position) => EnemyDied?.Invoke(position);
 
+    public static void RaiseHeavySlammed(Vector3 position) => HeavySlammed?.Invoke(position);
+
+    public static void RaiseChargeStarted(Vector3 position) => ChargeStarted?.Invoke(position);
+
+    public static void RaiseEnemyJumped(Vector3 position) => EnemyJumped?.Invoke(position);
+
+    public static void RaiseEnemyLanded(Vector3 position) => EnemyLanded?.Invoke(position);
+
     public static void RaiseShieldBlocked(Vector3 position) => ShieldBlocked?.Invoke(position);
 
     public static void RaiseShieldBroken(Vector3 position) => ShieldBroken?.Invoke(position);
@@ -49,6 +63,10 @@ public static class CombatEvents
         AllWavesCleared = null;
         EnemiesSpawned = null;
         EnemyDied = null;
+        HeavySlammed = null;
+        ChargeStarted = null;
+        EnemyJumped = null;
+        EnemyLanded = null;
         ShieldBlocked = null;
         ShieldBroken = null;
         ProjectileImpact = null;

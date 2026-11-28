@@ -377,6 +377,7 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
 
         waveActive = true;
         Debug.Log($"Wave {index + 1}/{TotalWaves} start");
+        CombatEvents.RaiseWaveStarted(index, TotalWaves);
         if (enemySpawner != null)
             enemySpawner.SpawnWave(waveSet.Waves[index]);
     }
@@ -390,6 +391,7 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
         Transform point = starSpawnPoint != null ? starSpawnPoint : playerSpawnPoint;
         Vector3 position = point != null ? point.position : transform.position;
         Instantiate(starPrefab, position, Quaternion.identity);
+        CombatEvents.RaiseAllWavesCleared(position);
     }
 
     // ---------------- Helpers ----------------

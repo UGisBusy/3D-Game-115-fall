@@ -28975,6 +28975,132 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 4be2727306373c04c960c38905820227, type: 3}
+--- !u!1 &1276888486
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1276888488}
+  - component: {fileID: 1276888487}
+  m_Layer: 0
+  m_Name: Level Effects
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1276888487
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1276888486}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09d22507ce63bb447b91e7554d1e31f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EffectSystem.LevelEffects
+  player: {fileID: 1513138053}
+  masterVolume: 1
+  hurt:
+    particles: {fileID: 6855314210357232287, guid: 7c2a9b83b809a0848915fabd9596b68b, type: 3}
+    sounds:
+    - {fileID: 8300000, guid: 6d786488d60f8644685c39348c3578d2, type: 3}
+    - {fileID: 8300000, guid: 6c99cbd31d3bef94c83b2d60f9807fe0, type: 3}
+    - {fileID: 8300000, guid: e41379d822be19a49a6cbdff33785ced, type: 3}
+    - {fileID: 8300000, guid: f556165cb6c844a4e8ce6708c45a5660, type: 3}
+    - {fileID: 8300000, guid: 799e4a559fc93c341b7a3e617e395d04, type: 3}
+    volume: 0.8
+    playWhilePaused: 0
+    atPosition: 0
+    fullVolumeDistance: 5
+    maxDistance: 40
+  died:
+    particles: {fileID: 5642766282230003982, guid: b5c8ca7ed10b61e499cce8ec3b6e2e4c, type: 3}
+    sounds:
+    - {fileID: 8300000, guid: 6cc8859184cc9934a8b4c54c60fa2028, type: 3}
+    - {fileID: 8300000, guid: 0c7827cbaf1768241b6fa82be3d0a5eb, type: 3}
+    - {fileID: 8300000, guid: 4955c4e51b9cbc547a6bd574bffe0b4b, type: 3}
+    - {fileID: 8300000, guid: 79f2583074e86934688b07e2eadb69ee, type: 3}
+    - {fileID: 8300000, guid: 93a072ed61025c34db21012b899369e8, type: 3}
+    volume: 0.8
+    playWhilePaused: 1
+    atPosition: 0
+    fullVolumeDistance: 5
+    maxDistance: 40
+  spawned:
+    particles: {fileID: 9157105887711914197, guid: c4f829cb7dd4b864caf8832ec5b1ee55, type: 3}
+    sounds:
+    - {fileID: 8300000, guid: db6dbf4082043134ab0732b54bea720d, type: 3}
+    volume: 0.8
+    playWhilePaused: 0
+    atPosition: 0
+    fullVolumeDistance: 5
+    maxDistance: 40
+  dashed:
+    particles: {fileID: 0}
+    sounds:
+    - {fileID: 8300000, guid: 988606b97bf6f3646863a6deab5b4162, type: 3}
+    volume: 0.8
+    playWhilePaused: 0
+    atPosition: 0
+    fullVolumeDistance: 5
+    maxDistance: 40
+  heart:
+    particles: {fileID: 8771972552311404799, guid: bbf9e36a48d6c5648a13889afab076fd, type: 3}
+    sounds:
+    - {fileID: 8300000, guid: 1c0f1afa59a059f4c90823b331bf88d3, type: 3}
+    volume: 0.8
+    playWhilePaused: 0
+    atPosition: 0
+    fullVolumeDistance: 5
+    maxDistance: 40
+  crystal:
+    particles: {fileID: 2708598583397607911, guid: 6398d43fe79ea0140913dc5530c646af, type: 3}
+    sounds:
+    - {fileID: 8300000, guid: c7c6d29dbc20bda479d30d15d9126ddb, type: 3}
+    volume: 0.8
+    playWhilePaused: 0
+    atPosition: 0
+    fullVolumeDistance: 5
+    maxDistance: 40
+  star:
+    particles: {fileID: 8791802859087666345, guid: ae07f2a45f14a82428409cfe410e6002, type: 3}
+    sounds:
+    - {fileID: 8300000, guid: 6e7487b3c73362149ab958d006aafb62, type: 3}
+    volume: 0.8
+    playWhilePaused: 1
+    atPosition: 0
+    fullVolumeDistance: 5
+    maxDistance: 40
+  checkpoint:
+    particles: {fileID: 1429954232896169633, guid: 83036083a4ebcd34f98131bd3cf6f4d2, type: 3}
+    sounds:
+    - {fileID: 8300000, guid: 57c7f994156ced74dab2b39f62bbd808, type: 3}
+    volume: 0.8
+    playWhilePaused: 0
+    atPosition: 0
+    fullVolumeDistance: 5
+    maxDistance: 40
+--- !u!4 &1276888488
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1276888486}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &1277805034 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 6124591619378028893, guid: 4be2727306373c04c960c38905820227, type: 3}
@@ -46238,6 +46364,148 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: bc69c3a991927bd42a4d1a1af94d4654, type: 3}
+--- !u!1 &1812586736
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1812586738}
+  - component: {fileID: 1812586737}
+  m_Layer: 0
+  m_Name: Combat Effects
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1812586737
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1812586736}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 52a3bed2e91a79342b4b429d6e2ab4de, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EffectSystem.CombatEffects
+  masterVolume: 1
+  waveStarted:
+    particles: {fileID: 0}
+    sounds:
+    - {fileID: 8300000, guid: c178f2b59c738ec4ea61a2d1c053a935, type: 3}
+    volume: 0.8
+    playWhilePaused: 0
+    atPosition: 0
+    fullVolumeDistance: 5
+    maxDistance: 40
+  allWavesCleared:
+    particles: {fileID: 1978689737715041617, guid: afa54037ffe627545886e2741abb365d, type: 3}
+    sounds:
+    - {fileID: 8300000, guid: c7a91cbf3d86a704aaaf96049ea7fca5, type: 3}
+    volume: 0.8
+    playWhilePaused: 0
+    atPosition: 0
+    fullVolumeDistance: 5
+    maxDistance: 40
+  enemiesSpawned:
+    particles: {fileID: 0}
+    sounds:
+    - {fileID: 8300000, guid: db6dbf4082043134ab0732b54bea720d, type: 3}
+    volume: 0.6
+    playWhilePaused: 0
+    atPosition: 0
+    fullVolumeDistance: 5
+    maxDistance: 40
+  enemyDied:
+    particles: {fileID: 0}
+    sounds:
+    - {fileID: 8300000, guid: 6cc8859184cc9934a8b4c54c60fa2028, type: 3}
+    - {fileID: 8300000, guid: 0c7827cbaf1768241b6fa82be3d0a5eb, type: 3}
+    - {fileID: 8300000, guid: 4955c4e51b9cbc547a6bd574bffe0b4b, type: 3}
+    - {fileID: 8300000, guid: 79f2583074e86934688b07e2eadb69ee, type: 3}
+    - {fileID: 8300000, guid: 93a072ed61025c34db21012b899369e8, type: 3}
+    volume: 0.8
+    playWhilePaused: 0
+    atPosition: 1
+    fullVolumeDistance: 5
+    maxDistance: 40
+  shieldBlocked:
+    particles: {fileID: 0}
+    sounds:
+    - {fileID: 8300000, guid: 9962bee0035a0bc45a4b501e668706ef, type: 3}
+    - {fileID: 8300000, guid: a678ee0e2e46f3540905a59ffb2f317f, type: 3}
+    - {fileID: 8300000, guid: f77e76299bd61a445918cc35cf2a5003, type: 3}
+    - {fileID: 8300000, guid: 296127f09adca41418968b3b0849bc9d, type: 3}
+    - {fileID: 8300000, guid: 276010e6aba83d643bcb9a1f53a93258, type: 3}
+    volume: 0.8
+    playWhilePaused: 0
+    atPosition: 1
+    fullVolumeDistance: 5
+    maxDistance: 40
+  shieldBroken:
+    particles: {fileID: 0}
+    sounds:
+    - {fileID: 8300000, guid: d634913aeb2180241a4148398a3c5215, type: 3}
+    volume: 0.8
+    playWhilePaused: 0
+    atPosition: 1
+    fullVolumeDistance: 5
+    maxDistance: 40
+  chargingLoop: {fileID: 8300000, guid: 94c367565aa492f4cbe575ffb2a96a39, type: 3}
+  chargingVolume: 0.1
+  chargingPitch: {x: 0.85, y: 1.25}
+  chargingFullVolume: 0.2
+  chargingFade: 0.08
+  chargeReady:
+    particles: {fileID: 0}
+    sounds:
+    - {fileID: 8300000, guid: e015d8af58278ed4fa1fafdb52192a60, type: 3}
+    volume: 0.6
+    playWhilePaused: 0
+    atPosition: 0
+    fullVolumeDistance: 5
+    maxDistance: 40
+  fired:
+    particles: {fileID: 0}
+    sounds:
+    - {fileID: 8300000, guid: 7a6d3d43bf0e138499e0f3a4d99895f6, type: 3}
+    - {fileID: 8300000, guid: 92c8b08a2e237914788b5985d1d94d57, type: 3}
+    volume: 0.7
+    playWhilePaused: 0
+    atPosition: 0
+    fullVolumeDistance: 5
+    maxDistance: 40
+  impact:
+    particles: {fileID: 0}
+    sounds:
+    - {fileID: 8300000, guid: bf75ab09c132d9042b4fd4e6e362ae43, type: 3}
+    - {fileID: 8300000, guid: 9c4d9b85b34478b47bba78f9bf126e58, type: 3}
+    - {fileID: 8300000, guid: 4d2aa0cb85ebf1140a27b54b58acb5a1, type: 3}
+    volume: 0.7
+    playWhilePaused: 0
+    atPosition: 1
+    fullVolumeDistance: 5
+    maxDistance: 40
+--- !u!4 &1812586738
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1812586736}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1814401312
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -48559,7 +48827,7 @@ MonoBehaviour:
   levelUI: {fileID: 128651551}
   pauseAction: {fileID: -1112345045921236428, guid: ac3f95e6378bc604994eadfe89ea2b89, type: 3}
   confirmAction: {fileID: -7333354237639282950, guid: ac3f95e6378bc604994eadfe89ea2b89, type: 3}
-  waveSet: {fileID: 11400000, guid: 02dc4f9e82ba7f24593d7a8beab4799c, type: 2}
+  waveSet: {fileID: 11400000, guid: a60a6baa29bbf7a4d8fd3ad9e0510ff3, type: 2}
   firstWaveDelay: 3
   waveBreak: 5
   currentStateName: 
@@ -53482,3 +53750,5 @@ SceneRoots:
   - {fileID: 1823594385}
   - {fileID: 1814503911}
   - {fileID: 782225448}
+  - {fileID: 1276888488}
+  - {fileID: 1812586738}

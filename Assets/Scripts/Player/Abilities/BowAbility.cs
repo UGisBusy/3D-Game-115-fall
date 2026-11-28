@@ -6,7 +6,7 @@ namespace PlayerSystem
     /// Bow charge/fire (combat level only; add this component only there).
     /// While charging it adds a MovementModifier: slow move, no jump, face camera forward.
     /// Works in any state that AllowsAttack, so it is not a state itself.
-    /// Raises ArrowsChanged / ArrowFired on the global PlayerEvents.
+    /// Raises ArrowsChanged / ChargeReady / ArrowFired on the global PlayerEvents.
     /// </summary>
     public class BowAbility : MonoBehaviour
     {
@@ -88,7 +88,10 @@ namespace PlayerSystem
             {
                 SetModifier(true);
                 chargeModifier.FacingDirection = input.CameraForwardFlat;
+                bool wasFull = ChargeProgress >= 1f;
                 ChargeProgress = Mathf.Min(1f, ChargeProgress + dt / chargeTime);
+                if (!wasFull && ChargeProgress >= 1f)
+                    PlayerEvents.RaiseChargeReady(transform.position);
                 UpdateChargeCircle(true);
                 return;
             }

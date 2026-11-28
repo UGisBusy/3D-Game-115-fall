@@ -126,7 +126,7 @@ public abstract class Enemy : MonoBehaviour, IDamageable
             return;
 
         Hp = Mathf.Max(0, Hp - hit.Damage);
-        // TODO: hurt flash / sound (Art)
+        // TODO: hurt flash (Art). The fireball's explosion is the hit sound.
         if (Hp == 0)
             Die();
         else if (Visual != null)
@@ -135,7 +135,7 @@ public abstract class Enemy : MonoBehaviour, IDamageable
 
     protected virtual void Die()
     {
-        // TODO: death VFX / sound (Art)
+        CombatEvents.RaiseEnemyDied(transform.TransformPoint(contactOffset)); // middle of the body
         Destroy(gameObject);
     }
 

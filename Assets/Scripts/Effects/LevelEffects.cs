@@ -14,6 +14,11 @@ namespace EffectSystem
         [SerializeField]
         private Player player;
 
+        [Tooltip("Scales the volume of every effect below.")]
+        [SerializeField]
+        [Range(0f, 1f)]
+        private float masterVolume = 1f;
+
         [Header("Player")]
         [SerializeField]
         private Effect hurt;
@@ -36,6 +41,10 @@ namespace EffectSystem
 
         [SerializeField]
         private Effect star;
+
+        [Tooltip("Arrow / Fireball Charge pickup (Combat level).")]
+        [SerializeField]
+        private Effect arrow;
 
         [Header("Level")]
         [SerializeField]
@@ -63,22 +72,22 @@ namespace EffectSystem
 
         private void OnHurt(HitInfo hit)
         {
-            hurt.Play(PlayerCenter());
+            hurt.Play(PlayerCenter(), masterVolume);
         }
 
         private void OnDied()
         {
-            died.Play(PlayerCenter());
+            died.Play(PlayerCenter(), masterVolume);
         }
 
         private void OnSpawned()
         {
-            spawned.Play(PlayerCenter());
+            spawned.Play(PlayerCenter(), masterVolume);
         }
 
         private void OnDashStarted(Vector3 direction)
         {
-            dashed.Play(PlayerCenter());
+            dashed.Play(PlayerCenter(), masterVolume);
         }
 
         private void OnCollected(Collectible collectible)
@@ -87,20 +96,23 @@ namespace EffectSystem
             switch (collectible.Type)
             {
                 case CollectibleType.Heart:
-                    heart.Play(position);
+                    heart.Play(position, masterVolume);
                     break;
                 case CollectibleType.Crystal:
-                    crystal.Play(position);
+                    crystal.Play(position, masterVolume);
                     break;
                 case CollectibleType.Star:
-                    star.Play(position);
+                    star.Play(position, masterVolume);
+                    break;
+                case CollectibleType.Arrow:
+                    arrow.Play(position, masterVolume);
                     break;
             }
         }
 
         private void OnCheckpointActivated(LevelSystem.Checkpoint activated)
         {
-            checkpoint.Play(activated.transform.position);
+            checkpoint.Play(activated.transform.position, masterVolume);
         }
 
         // The middle of the Player's body, wherever its pivot is.

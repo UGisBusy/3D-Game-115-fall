@@ -72,7 +72,7 @@ public class EnemyShield : MonoBehaviour, IDamageable
     // Arrow hit: absorbed.
     public void TakeHit(HitInfo hit)
     {
-        // TODO: block VFX / sound (Art)
+        CombatEvents.RaiseShieldBlocked(transform.position);
     }
 
     private void FixedUpdate()
@@ -117,7 +117,7 @@ public class EnemyShield : MonoBehaviour, IDamageable
     // direction: where the hit came from going to, e.g. the dash direction.
     public void Break(Vector3 direction)
     {
-        // TODO: break sound (Art)
+        CombatEvents.RaiseShieldBroken(transform.position);
         if (shatter)
             SpawnShards(direction);
 

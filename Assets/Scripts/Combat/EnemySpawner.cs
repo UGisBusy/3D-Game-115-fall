@@ -127,6 +127,8 @@ public class EnemySpawner : MonoBehaviour
             Vector3 position = FindFreePosition(area);
             alive.Add(Instantiate(prefab, position, FaceCenter(position)));
         }
+        if (group.count > 0)
+            CombatEvents.RaiseEnemiesSpawned(area.bounds.center);
     }
 
     private GameObject GetPrefab(EnemyType type)

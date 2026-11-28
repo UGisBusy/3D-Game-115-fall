@@ -355,8 +355,11 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
             return;
         }
 
+        // Start the Wave the spawner's warning time early: its groups wait that long (indicator on) before they
+        // appear, so they still appear when the timer runs out.
         waveTimer -= dt;
-        if (waveTimer <= 0f)
+        float warning = enemySpawner != null ? enemySpawner.WarningTime : 0f;
+        if (waveTimer <= warning)
             StartWave(currentWave);
     }
 

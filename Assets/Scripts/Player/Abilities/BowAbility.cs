@@ -4,7 +4,8 @@ namespace PlayerSystem
 {
     /// <summary>
     /// Bow charge/fire (combat level only; add this component only there).
-    /// While charging it adds a MovementModifier: slow move, no jump, face camera forward.
+    /// While charging it adds a MovementModifier: slow move, no jump (and faces the camera's direction if
+    /// Face Aim While Charging is on). Firing aims where the camera looks; the Player turns to it (Motor turn speed).
     /// Works in any state that AllowsAttack, so it is not a state itself.
     /// Raises ArrowsChanged / ChargeReady / ArrowFired on the global PlayerEvents.
     /// </summary>
@@ -25,6 +26,18 @@ namespace PlayerSystem
         [SerializeField]
         private float chargeMoveMultiplier = 0.4f;
 
+        [Tooltip(
+            "On: the Player faces the camera's direction the whole time it charges. "
+                + "Off: it keeps facing where it walks, and only turns to the camera's direction when it fires."
+        )]
+        [SerializeField]
+        private bool faceAimWhileCharging;
+
+        [Tooltip("Seconds the Player keeps facing the shot after firing, before turning back to where it walks.")]
+        [SerializeField]
+        [Min(0f)]
+        private float shotFacingTime = 0.4f;
+
         [SerializeField]
         private Transform firePoint;
 
@@ -43,7 +56,9 @@ namespace PlayerSystem
 
         private Player player;
         private readonly MovementModifier chargeModifier = new() { BlockJump = true };
+        private readonly MovementModifier shotFacing = new(); // holds the facing of the last shot for a moment
         private bool modifierActive;
+        private float shotFacingLeft; // > 0 while shotFacing is on the Motor
         private MagicCircle chargeCircle; // from arrowPrefab.ChargeCircle, null if it has none
 
         public int Arrows { get; private set; }
@@ -84,10 +99,17 @@ namespace PlayerSystem
             var input = player.Input;
             bool wantsCharge = allowed && input.AttackHeld && Arrows > 0;
 
+            if (shotFacingLeft > 0f)
+            {
+                shotFacingLeft -= dt;
+                if (shotFacingLeft <= 0f)
+                    player.Motor.RemoveModifier(shotFacing);
+            }
+
             if (wantsCharge)
             {
                 SetModifier(true);
-                chargeModifier.FacingDirection = input.CameraForwardFlat;
+                chargeModifier.FacingDirection = faceAimWhileCharging ? input.CameraForwardFlat : null;
                 bool wasFull = ChargeProgress >= 1f;
                 ChargeProgress = Mathf.Min(1f, ChargeProgress + dt / chargeTime);
                 if (!wasFull && ChargeProgress >= 1f)
@@ -131,11 +153,23 @@ namespace PlayerSystem
 
         private void Fire()
         {
-            Vector3 dir = transform.forward;
+            // Aim where the camera looks (as before).
+            Vector3 dir = player.Input.CameraForwardFlat;
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 0.0001f)
+                dir = transform.forward;
             dir.y = 0f;
             dir.Normalize();
+            // the body turns there at the Motor's turn speed (not a snap) and holds it for Shot Facing Time
+            shotFacing.FacingDirection = dir;
+            if (shotFacingLeft <= 0f && shotFacingTime > 0f)
+                player.Motor.AddModifier(shotFacing);
+            shotFacingLeft = shotFacingTime;
 
-            Vector3 pos = firePoint != null ? firePoint.position : transform.position;
+            // the shot leaves at once from where the fire point will be once the turn is done
+            Vector3 pos = transform.position;
+            if (firePoint != null)
+                pos += Quaternion.LookRotation(dir) * Quaternion.Inverse(transform.rotation) * (firePoint.position - transform.position);
             if (arrowPrefab != null)
             {
                 Arrow arrow = Instantiate(arrowPrefab, pos, Quaternion.LookRotation(dir));
@@ -162,6 +196,9 @@ namespace PlayerSystem
         public void ResetBow()
         {
             SetModifier(false);
+            if (shotFacingLeft > 0f)
+                player.Motor.RemoveModifier(shotFacing);
+            shotFacingLeft = 0f;
             ChargeProgress = 0f;
             ClearChargeCircle();
             Arrows = Mathf.Min(startArrows, maxArrows);

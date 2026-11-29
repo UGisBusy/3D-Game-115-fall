@@ -6,7 +6,8 @@ namespace UISystem
 {
     /// <summary>
     /// The Save Load page: one card per profile (SaveSystem), showing its progress, with Select and Reset.
-    ///  - The selected profile's Select button is greyed out and reads In Use Label.
+    ///  - The selected profile's card keeps its full brightness; the others are tinted a little darker
+    ///    (Unselected Tint). The selected one's Select button is greyed out and reads In Use Label.
     ///  - Reset asks first: the first click turns it into Confirm Label for Confirm Time seconds; a second click
     ///    wipes the profile (back to a new game).
     /// Refreshes every time the page opens. Raises MenuEvents.SaveFileSelected / SaveFileDeleted.
@@ -45,6 +46,12 @@ namespace UISystem
 
         [SerializeField]
         private string newGameText = "New game";
+
+        [Tooltip(
+            "Tint of the profiles that are not selected (white = unchanged; darker = the selected one stands out more)."
+        )]
+        [SerializeField]
+        private Color unselectedTint = new(0.84f, 0.8f, 0.75f, 1f);
 
         private int confirming = -1; // the slot whose Reset waits for its second click
         private float confirmLeft;
@@ -115,6 +122,9 @@ namespace UISystem
                     slot.progress.text = exists ? Describe(SaveSystem.Load(i)) : newGameText;
 
                 bool inUse = i == selected;
+                Image card = Card(slot);
+                if (card != null)
+                    card.color = inUse ? Color.white : unselectedTint;
                 if (slot.selectButton != null)
                     slot.selectButton.interactable = !inUse;
                 if (slot.selectLabel != null)
@@ -125,6 +135,14 @@ namespace UISystem
                 if (slot.resetLabel != null)
                     slot.resetLabel.text = confirming == i ? confirmText : resetText;
             }
+        }
+
+        // the profile's card: the image its Select button sits on
+        private static Image Card(Slot slot)
+        {
+            Transform parent =
+                slot.selectButton != null ? slot.selectButton.transform.parent : null;
+            return parent != null ? parent.GetComponent<Image>() : null;
         }
 
         private string Describe(SaveSystem.Profile p)

@@ -6,7 +6,8 @@ namespace EffectSystem
     /// <summary>
     /// Plays effects for the Combat level's events (CombatEvents, PlayerEvents.ArrowFired), so the Wave, Enemy and
     /// fireball code stay free of sound setup. Put it next to LevelEffects, which covers the Player and Collectibles.
-    ///   A Wave starts / the last Wave is cleared -> an effect (the second one at the Star)
+    ///   The last Wave is cleared -> an effect at the Star (a Wave starting is silent: the spawn
+    ///   warning on the ground is its cue)
     ///   A group of Enemies appears              -> an effect at its spawn area
     ///   An Enemy dies                           -> an effect on it
     ///   Heavy slams / Charge rushes / Jump takes off, lands -> an effect on it
@@ -22,9 +23,6 @@ namespace EffectSystem
         private float masterVolume = 1f;
 
         [Header("Waves")]
-        [SerializeField]
-        private Effect waveStarted;
-
         [SerializeField]
         private Effect allWavesCleared;
 
@@ -141,7 +139,6 @@ namespace EffectSystem
 
         private void OnEnable()
         {
-            CombatEvents.WaveStarted += OnWaveStarted;
             CombatEvents.AllWavesCleared += OnAllWavesCleared;
             CombatEvents.EnemiesSpawned += OnEnemiesSpawned;
             CombatEvents.EnemyDied += OnEnemyDied;
@@ -158,7 +155,6 @@ namespace EffectSystem
 
         private void OnDisable()
         {
-            CombatEvents.WaveStarted -= OnWaveStarted;
             CombatEvents.AllWavesCleared -= OnAllWavesCleared;
             CombatEvents.EnemiesSpawned -= OnEnemiesSpawned;
             CombatEvents.EnemyDied -= OnEnemyDied;
@@ -172,8 +168,6 @@ namespace EffectSystem
             PlayerEvents.ChargeReady -= OnChargeReady;
             PlayerEvents.ArrowFired -= OnArrowFired;
         }
-
-        private void OnWaveStarted(int index, int total) => waveStarted.Play(transform.position, masterVolume);
 
         private void OnAllWavesCleared(Vector3 at) => allWavesCleared.Play(at, masterVolume);
 

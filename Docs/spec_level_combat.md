@@ -82,7 +82,6 @@ Checkpoint = Wave number:
 
 | When                                                                  | Sound                                                        |
 | --------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Wave starts                                                           | gate rumble                                                  |
 | Enemies appear                                                        | spawn sound                                                  |
 | Enemy dies (at position)                                              | heavy punch                                                  |
 | Heavy slam / Charge rush / Jump take-off / Jump landing (at position) | ground boom / rushing wind / hop / thud                      |

@@ -17757,7 +17757,7 @@ MonoBehaviour:
   clearText: Wave Clear!
   allClearText: All Waves Clear!
   clearSound: {fileID: 0}
-  clearVolume: 0.7
+  clearVolume: 0.4
   screenHeight: 0.85
   fontSize: 96
   startColor: {r: 1, g: 0.95, b: 0.8, a: 1}

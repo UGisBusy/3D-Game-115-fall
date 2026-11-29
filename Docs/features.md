@@ -317,7 +317,7 @@ NOTIFY CHANGE:
 
 - Art TODO
   - All level:
-    - Player character model and animation (done in Combat level, see spec_level_combat.md; not yet in Obstacle level)
+    - Player character model and animation (done in Combat and Obstacle level, see spec_level_combat.md)
   - Obstacle level:
   - Puzzle level:
   - Combat level:

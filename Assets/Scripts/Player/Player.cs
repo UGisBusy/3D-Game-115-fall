@@ -87,7 +87,8 @@ namespace PlayerSystem
                 invincibleTimer -= dt;
 
             stateMachine.Tick(dt);
-            if (Bow != null)
+            // a disabled Bow (e.g. turned off outside the Combat level) can't charge or fire
+            if (Bow != null && Bow.isActiveAndEnabled)
             {
                 PlayerState state = CurrentState;
                 Bow.Tick(dt, state != null && state.AllowsAttack);

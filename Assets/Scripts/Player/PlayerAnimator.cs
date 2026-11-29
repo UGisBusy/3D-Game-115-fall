@@ -200,7 +200,7 @@ namespace PlayerSystem
         // a quick hand raise on the upper body layer
         private void OnArrowFired(Vector3 position, Vector3 direction)
         {
-            if (animator != null && bow != null)
+            if (animator != null && bow != null && bow.isActiveAndEnabled)
                 animator.SetTrigger(FireId);
         }
 

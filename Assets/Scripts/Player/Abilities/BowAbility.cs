@@ -80,6 +80,15 @@ namespace PlayerSystem
         {
             LevelEvents.Collected -= OnCollected;
             ClearChargeCircle();
+            // turned off mid-charge / right after a shot: don't leave the slow-down or the shot facing on the Motor
+            if (player != null && player.Motor != null)
+            {
+                SetModifier(false);
+                if (shotFacingLeft > 0f)
+                    player.Motor.RemoveModifier(shotFacing);
+            }
+            shotFacingLeft = 0f;
+            ChargeProgress = 0f;
         }
 
         private void OnCollected(Collectible collectible)

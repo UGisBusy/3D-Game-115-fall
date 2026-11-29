@@ -160,6 +160,14 @@ public abstract class Enemy : MonoBehaviour, IDamageable
         }
     }
 
+    // For a part of this enemy outside the touch sphere (e.g. a shield in front) that the Player touches:
+    // the same contact hit as touching the body.
+    public void TouchPlayer(Player player)
+    {
+        if (!IsDead && player != null)
+            HitPlayer(player);
+    }
+
     // Called every step while touching. An invincible Player (dash, after hurt, after spawn) is not hit,
     // so OnHitPlayer only runs for hits that land.
     protected virtual void HitPlayer(Player player)

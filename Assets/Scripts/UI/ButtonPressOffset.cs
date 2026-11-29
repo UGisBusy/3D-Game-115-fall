@@ -52,7 +52,10 @@ namespace UISystem
 
         public void OnPointerUp(PointerEventData eventData)
         {
-            if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject == gameObject)
+            if (
+                EventSystem.current != null
+                && EventSystem.current.currentSelectedGameObject == gameObject
+            )
                 EventSystem.current.SetSelectedGameObject(null);
         }
 

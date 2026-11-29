@@ -130,10 +130,12 @@ namespace UISystem
         private string Describe(SaveSystem.Profile p)
         {
             // checkpoint 0 is where the Obstacle level starts
-            string obstacle = p.obstacleCheckpoint < 0 ? "not started"
+            string obstacle =
+                p.obstacleCheckpoint < 0 ? "not started"
                 : p.obstacleCheckpoint == 0 ? "Start"
                 : $"Checkpoint {p.obstacleCheckpoint}";
-            string combat = p.combatCheckpoint < 0 ? "not started" : $"Wave {p.combatCheckpoint + 1}";
+            string combat =
+                p.combatCheckpoint < 0 ? "not started" : $"wave {p.combatCheckpoint + 1}";
             return $"Obstacle Level: {obstacle}\nCombat Level: {combat}";
         }
     }

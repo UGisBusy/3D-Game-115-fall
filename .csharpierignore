@@ -1,1 +1,23 @@
+# Only our own code gets formatted. Everything below is third-party (asset store / packages) or generated:
+# reformatting it makes huge diffs and breaks updating it.
+
+# imported asset packs
 Assets/Import/
+Assets/Haons SD series Pack/
+Assets/BigRookGames/
+Assets/BrokenVector/
+Assets/RPG Monster DUO PBR Polyart/
+Assets/RPGMonsterBuddiesPBRPA/
+Assets/RPGMonsterPartnersPBRPolyart/
+Assets/TextMesh Pro/
+Assets/TutorialInfo/
+
+# packages (embedded ones like com.unity.springbone are committed, but still not ours)
+Packages/
+
+# Unity generated
+Library/
+Temp/
+Logs/
+obj/
+UserSettings/

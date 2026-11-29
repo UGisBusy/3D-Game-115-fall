@@ -137,7 +137,12 @@ public class MenuUIManager : MonoBehaviour
 
     public void ShowMainMenu() => ShowOnly(MainMenuPanel);
 
-    public void ShowLevelSelect() => ShowOnly(LevelSelectPanel);
+    public void ShowLevelSelect()
+    {
+        // Load needs a save in the selected profile (Combat level; the Obstacle level isn't on the Save System yet)
+        CombatResumeButton.interactable = SaveSystem.GetCheckpoint(LevelId.Combat) >= 0;
+        ShowOnly(LevelSelectPanel);
+    }
 
     public void ShowSaveLoad() => ShowOnly(SaveLoadPanel);
 

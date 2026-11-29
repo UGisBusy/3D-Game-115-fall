@@ -113,7 +113,10 @@ namespace EffectSystem
             if (charging)
                 target = chargingVolume * masterVolume * (progress >= 1f ? chargingFullVolume : 1f);
 
-            float step = Mathf.Max(0.01f, chargingVolume) / Mathf.Max(0.01f, chargingFade) * Time.unscaledDeltaTime;
+            float step =
+                Mathf.Max(0.01f, chargingVolume)
+                / Mathf.Max(0.01f, chargingFade)
+                * Time.unscaledDeltaTime;
             chargingSource.volume = Mathf.MoveTowards(chargingSource.volume, target, step);
             chargingSource.pitch = Mathf.Lerp(chargingPitch.x, chargingPitch.y, progress);
 
@@ -191,6 +194,7 @@ namespace EffectSystem
 
         private void OnChargeReady(Vector3 at) => chargeReady.Play(at, masterVolume);
 
-        private void OnArrowFired(Vector3 position, Vector3 direction) => fired.Play(position, masterVolume);
+        private void OnArrowFired(Vector3 position, Vector3 direction) =>
+            fired.Play(position, masterVolume);
     }
 }

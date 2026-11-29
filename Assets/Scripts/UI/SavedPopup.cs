@@ -20,7 +20,9 @@ namespace UISystem
         [SerializeField]
         private float gapBelowWindow = 80f;
 
-        [Tooltip("Random sideways shift per label, so spammed ones don't sit exactly on top of each other.")]
+        [Tooltip(
+            "Random sideways shift per label, so spammed ones don't sit exactly on top of each other."
+        )]
         [SerializeField]
         private float jitter = 24f;
 
@@ -89,7 +91,8 @@ namespace UISystem
             // pops in slightly big, settles, drifts up with an ease out
             float pop = p.time < 0.12f ? Mathf.Lerp(1.25f, 1f, p.time / 0.12f) : 1f;
             p.label.rectTransform.localScale = Vector3.one * pop;
-            p.label.rectTransform.anchoredPosition = p.start + Vector2.up * (rise * (1f - (1f - t) * (1f - t)));
+            p.label.rectTransform.anchoredPosition =
+                p.start + Vector2.up * (rise * (1f - (1f - t) * (1f - t)));
             float fade = p.time < holdTime ? 1f : 1f - (p.time - holdTime) / fadeTime;
             p.label.alpha = color.a * Mathf.Clamp01(fade);
         }
@@ -97,11 +100,14 @@ namespace UISystem
         // just below the menu window; without one, below this button
         private Vector2 StartPosition()
         {
-            var window = transform.parent != null ? transform.parent.Find("Window") as RectTransform : null;
+            var window =
+                transform.parent != null ? transform.parent.Find("Window") as RectTransform : null;
             if (window != null)
-                return window.anchoredPosition + Vector2.down * (window.rect.height * 0.5f + gapBelowWindow);
+                return window.anchoredPosition
+                    + Vector2.down * (window.rect.height * 0.5f + gapBelowWindow);
             var button = (RectTransform)transform;
-            return button.anchoredPosition + Vector2.down * (button.rect.height * 0.5f + gapBelowWindow);
+            return button.anchoredPosition
+                + Vector2.down * (button.rect.height * 0.5f + gapBelowWindow);
         }
 
         private TextMeshProUGUI CreateLabel()

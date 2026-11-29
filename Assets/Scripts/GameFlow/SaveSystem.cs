@@ -8,8 +8,12 @@ using UnityEngine;
 /// A level's progress is its checkpoint number, as Level Managers use it in StartLevel(checkpoint):
 /// Obstacle level: index in its Checkpoints list; Combat level: the Wave (0-based). -1 = nothing saved.
 ///
-/// Not wired to the levels yet: the Save buttons and Level Select's Load don't use it (see the TODOs in the
-/// Level Managers and SequenceManager). Call SaveCheckpoint / GetCheckpoint from there when they do.
+/// Used by:
+///  - CombatLevelManager: the Save button (Pause / Fail screen) saves the Wave in progress.
+///  - SequenceManager: Level Select's Load starts the Combat level at the saved Wave.
+///  - MenuUIManager: the Combat Load button is greyed out when the selected profile has no Combat save.
+///  - UISystem.SaveLoadMenu: the profile cards (select, reset, progress).
+/// The Obstacle level isn't on it yet (its Save button only logs; its Load uses SequenceManager's Resume Checkpoint).
 /// </summary>
 public static class SaveSystem
 {
@@ -22,7 +26,8 @@ public static class SaveSystem
         public int obstacleCheckpoint = -1;
         public int combatCheckpoint = -1;
 
-        public int Get(LevelId level) => level == LevelId.Obstacle ? obstacleCheckpoint : combatCheckpoint;
+        public int Get(LevelId level) =>
+            level == LevelId.Obstacle ? obstacleCheckpoint : combatCheckpoint;
 
         public void Set(LevelId level, int checkpoint)
         {
@@ -58,7 +63,9 @@ public static class SaveSystem
         }
         catch (System.Exception e)
         {
-            Debug.LogWarning($"SaveSystem: profile {profile + 1} can't be read ({e.Message}); treated as a new game");
+            Debug.LogWarning(
+                $"SaveSystem: profile {profile + 1} can't be read ({e.Message}); treated as a new game"
+            );
             return new Profile();
         }
     }
@@ -88,5 +95,8 @@ public static class SaveSystem
     public static int GetCheckpoint(LevelId level) => Load(SelectedProfile).Get(level);
 
     private static string PathOf(int profile) =>
-        Path.Combine(Application.persistentDataPath, $"profile_{Mathf.Clamp(profile, 0, ProfileCount - 1) + 1}.json");
+        Path.Combine(
+            Application.persistentDataPath,
+            $"profile_{Mathf.Clamp(profile, 0, ProfileCount - 1) + 1}.json"
+        );
 }

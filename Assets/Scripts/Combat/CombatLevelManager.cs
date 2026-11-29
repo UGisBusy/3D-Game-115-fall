@@ -315,8 +315,12 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
     // Save Button on Pause / Fail Screen. Checkpoint = current Wave (the failed one when in Fail).
     private void OnSaveRequested()
     {
-        // TODO: overwrite the Save File with checkpoint currentWave for the Combat level.
-        Debug.Log($"Save combat level at checkpoint {currentWave}");
+        // The Wave in progress (the one to fight again on Load); after the last Wave, the last one.
+        int checkpoint = Mathf.Clamp(currentWave, 0, Mathf.Max(TotalWaves - 1, 0));
+        SaveSystem.SaveCheckpoint(LevelId.Combat, checkpoint);
+        Debug.Log(
+            $"Saved combat level at Wave {checkpoint + 1} (profile {SaveSystem.SelectedProfile + 1})"
+        );
     }
 
     // ---------------- Exit ----------------

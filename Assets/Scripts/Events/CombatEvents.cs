@@ -35,7 +35,8 @@ public static class CombatEvents
     // ---------- Raise ----------
     public static void RaiseWaveStarted(int index, int total) => WaveStarted?.Invoke(index, total);
 
-    public static void RaiseAllWavesCleared(Vector3 starPosition) => AllWavesCleared?.Invoke(starPosition);
+    public static void RaiseAllWavesCleared(Vector3 starPosition) =>
+        AllWavesCleared?.Invoke(starPosition);
 
     public static void RaiseEnemiesSpawned(Vector3 position) => EnemiesSpawned?.Invoke(position);
 
@@ -53,7 +54,8 @@ public static class CombatEvents
 
     public static void RaiseShieldBroken(Vector3 position) => ShieldBroken?.Invoke(position);
 
-    public static void RaiseProjectileImpact(Vector3 position) => ProjectileImpact?.Invoke(position);
+    public static void RaiseProjectileImpact(Vector3 position) =>
+        ProjectileImpact?.Invoke(position);
 
     // clear old subscribers at startup
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

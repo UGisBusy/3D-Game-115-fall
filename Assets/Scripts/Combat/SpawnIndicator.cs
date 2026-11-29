@@ -41,7 +41,16 @@ public class SpawnIndicator : MonoBehaviour
         Vector3 top = box.TransformPoint(area.center + Vector3.up * area.size.y * 0.5f);
         Vector3 bottom = box.TransformPoint(area.center - Vector3.up * area.size.y * 0.5f);
         float groundY = bottom.y;
-        if (Physics.Raycast(top + Vector3.up * 0.5f, Vector3.down, out RaycastHit hit, size.y + 3f, ~0, QueryTriggerInteraction.Ignore))
+        if (
+            Physics.Raycast(
+                top + Vector3.up * 0.5f,
+                Vector3.down,
+                out RaycastHit hit,
+                size.y + 3f,
+                ~0,
+                QueryTriggerInteraction.Ignore
+            )
+        )
             groundY = hit.point.y;
 
         Vector3 flatForward = Vector3.ProjectOnPlane(box.forward, Vector3.up);

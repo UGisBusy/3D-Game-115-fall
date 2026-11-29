@@ -13,7 +13,7 @@ public class SequenceManager : MonoBehaviour
     string currentStateName = "None";
 
     [SerializeField]
-    int resumeCheckpoint; // TODO: read from Save File; checkpoint used by the Start From Checkpoint buttons
+    int resumeCheckpoint; // TODO: read from Save File for the Obstacle level; the Combat level reads SaveSystem
 
     static SequenceManager instance;
 
@@ -103,7 +103,16 @@ public class SequenceManager : MonoBehaviour
     private void OnLevelStartRequested(LevelId level, bool fromCheckpoint)
     {
         selectedLevel = level;
-        selectedCheckpoint = fromCheckpoint ? resumeCheckpoint : 0;
+        selectedCheckpoint = fromCheckpoint ? ResumeCheckpoint(level) : 0;
+    }
+
+    // Where Load (Start From Checkpoint) starts: the selected profile's save for the Combat level.
+    // The Obstacle level isn't on the Save System yet and still uses Resume Checkpoint.
+    private int ResumeCheckpoint(LevelId level)
+    {
+        if (level != LevelId.Combat)
+            return resumeCheckpoint;
+        return Mathf.Max(0, SaveSystem.GetCheckpoint(level)); // nothing saved: from the start
     }
 
     private void SetStates()

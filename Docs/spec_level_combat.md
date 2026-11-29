@@ -23,7 +23,8 @@ Retry (Fail screen):
 
 Checkpoint = Wave number:
 - Start from Checkpoint starts at that Wave (`StartLevel(wave)`). Played directly in the editor: **Test Checkpoint**.
-- [TODO] Save File: the Save button only logs the current Wave for now.
+- Save button (Pause / Fail screen): saves the Wave in progress into the selected profile (`SaveSystem`, 3 profiles chosen in the Main Menu's Load page).
+- Level Select's Load starts at the saved Wave; it is greyed out when the selected profile has no Combat save.
 
 
 ## Enemy
@@ -101,4 +102,3 @@ The combat sounds were generated for this level (`Assets/Audio/CombatLevel`); th
     - Hp
     - Fireball charge
     - Timer?
-- Save File (save the current Wave)

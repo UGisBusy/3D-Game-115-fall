@@ -176,7 +176,9 @@ public class EnemySpawner : MonoBehaviour
             indicatorMaterial = Resources.Load<Material>("SpawnIndicator");
         if (indicatorMaterial == null)
         {
-            Debug.LogWarning($"{nameof(EnemySpawner)}: no indicator material (Resources/SpawnIndicator)");
+            Debug.LogWarning(
+                $"{nameof(EnemySpawner)}: no indicator material (Resources/SpawnIndicator)"
+            );
             return null;
         }
         return SpawnIndicator.Create(

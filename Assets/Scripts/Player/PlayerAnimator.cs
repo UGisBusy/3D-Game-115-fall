@@ -27,7 +27,9 @@ namespace PlayerSystem
         [SerializeField]
         private Animator animator;
 
-        [Tooltip("Player speed (m/s) at which the run plays at its normal rate. Usually the Motor's Move Speed.")]
+        [Tooltip(
+            "Player speed (m/s) at which the run plays at its normal rate. Usually the Motor's Move Speed."
+        )]
         [SerializeField]
         [Min(0.1f)]
         private float walkAnimSpeed = 4.5f;
@@ -55,22 +57,30 @@ namespace PlayerSystem
         [Min(0.1f)]
         private float jumpSpeed = 7.5f;
 
-        [Tooltip("Part of the jump clip (normalized 0-1) where the feet are off the ground: x = takeoff, y = landing.")]
+        [Tooltip(
+            "Part of the jump clip (normalized 0-1) where the feet are off the ground: x = takeoff, y = landing."
+        )]
         [SerializeField]
         private Vector2 airWindow = new(0.25f, 0.75f);
 
-        [Tooltip("Seconds off the ground before the air pose starts (so steps and slopes don't trigger it). A jump starts it at once.")]
+        [Tooltip(
+            "Seconds off the ground before the air pose starts (so steps and slopes don't trigger it). A jump starts it at once."
+        )]
         [SerializeField]
         [Min(0f)]
         private float airDelay = 0.1f;
 
         [Header("Invincible Blink")]
-        [Tooltip("Seconds between faded and normal while invincible (hurt / spawn / bounce, not dash).")]
+        [Tooltip(
+            "Seconds between faded and normal while invincible (hurt / spawn / bounce, not dash)."
+        )]
         [SerializeField]
         [Min(0.01f)]
         private float blinkInterval = 0.08f;
 
-        [Tooltip("How see-through the character is in the faded half of the blink (0 = gone, 1 = normal).")]
+        [Tooltip(
+            "How see-through the character is in the faded half of the blink (0 = gone, 1 = normal)."
+        )]
         [SerializeField]
         [Range(0f, 1f)]
         private float fadedAlpha = 0.35f;
@@ -141,7 +151,9 @@ namespace PlayerSystem
                 BuildFadedMaterials();
             for (int i = 0; i < characterRenderers.Length; i++)
                 if (characterRenderers[i] != null)
-                    characterRenderers[i].sharedMaterials = faded ? fadedMaterials[i] : normalMaterials[i];
+                    characterRenderers[i].sharedMaterials = faded
+                        ? fadedMaterials[i]
+                        : normalMaterials[i];
         }
 
         // See-through copies of the character's Unity Toon Shader materials: its "Trans Clipping" mode, where
@@ -220,7 +232,10 @@ namespace PlayerSystem
             // only the run / walk states are rate-scaled (their speed multiplier), so the air pose and the shoot
             // keep their own timing; standing still plays at the normal rate
             animator.speed = 1f;
-            animator.SetFloat(MoveRateId, ratio > 0.05f ? Mathf.Clamp(ratio, playbackRate.x, playbackRate.y) : 1f);
+            animator.SetFloat(
+                MoveRateId,
+                ratio > 0.05f ? Mathf.Clamp(ratio, playbackRate.x, playbackRate.y) : 1f
+            );
         }
     }
 }

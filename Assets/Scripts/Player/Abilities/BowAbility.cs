@@ -33,7 +33,9 @@ namespace PlayerSystem
         [SerializeField]
         private bool faceAimWhileCharging;
 
-        [Tooltip("Seconds the Player keeps facing the shot after firing, before turning back to where it walks.")]
+        [Tooltip(
+            "Seconds the Player keeps facing the shot after firing, before turning back to where it walks."
+        )]
         [SerializeField]
         [Min(0f)]
         private float shotFacingTime = 0.4f;
@@ -109,7 +111,9 @@ namespace PlayerSystem
             if (wantsCharge)
             {
                 SetModifier(true);
-                chargeModifier.FacingDirection = faceAimWhileCharging ? input.CameraForwardFlat : null;
+                chargeModifier.FacingDirection = faceAimWhileCharging
+                    ? input.CameraForwardFlat
+                    : null;
                 bool wasFull = ChargeProgress >= 1f;
                 ChargeProgress = Mathf.Min(1f, ChargeProgress + dt / chargeTime);
                 if (!wasFull && ChargeProgress >= 1f)
@@ -169,7 +173,10 @@ namespace PlayerSystem
             // the shot leaves at once from where the fire point will be once the turn is done
             Vector3 pos = transform.position;
             if (firePoint != null)
-                pos += Quaternion.LookRotation(dir) * Quaternion.Inverse(transform.rotation) * (firePoint.position - transform.position);
+                pos +=
+                    Quaternion.LookRotation(dir)
+                    * Quaternion.Inverse(transform.rotation)
+                    * (firePoint.position - transform.position);
             if (arrowPrefab != null)
             {
                 Arrow arrow = Instantiate(arrowPrefab, pos, Quaternion.LookRotation(dir));

@@ -41,7 +41,11 @@ namespace UISystem
             if (skyCamera == null)
                 skyCamera = Camera.main;
             if (skyCamera != null)
-                skyCamera.transform.rotation = Quaternion.Euler(-cameraTilt, skyCamera.transform.eulerAngles.y, 0f);
+                skyCamera.transform.rotation = Quaternion.Euler(
+                    -cameraTilt,
+                    skyCamera.transform.eulerAngles.y,
+                    0f
+                );
 
             if (copy == null)
                 return;

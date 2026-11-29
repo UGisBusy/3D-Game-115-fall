@@ -96,9 +96,16 @@ namespace EffectSystem
         }
 
         // Like AudioSource.PlayClipAtPoint; ignorePause keeps it playing while AudioListener.pause is on.
-        private static AudioSource PlayOneShot(AudioClip clip, Vector3 position, float volume, bool ignorePause)
+        private static AudioSource PlayOneShot(
+            AudioClip clip,
+            Vector3 position,
+            float volume,
+            bool ignorePause
+        )
         {
-            var go = new GameObject(ignorePause ? "One shot audio (plays while paused)" : "One shot audio");
+            var go = new GameObject(
+                ignorePause ? "One shot audio (plays while paused)" : "One shot audio"
+            );
             go.transform.position = position;
             AudioSource source = go.AddComponent<AudioSource>();
             source.clip = clip;

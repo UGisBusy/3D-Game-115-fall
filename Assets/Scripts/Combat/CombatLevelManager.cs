@@ -348,6 +348,7 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
 
             // Wave cleared.
             waveActive = false;
+            CombatEvents.RaiseWaveCleared(currentWave, TotalWaves);
             currentWave++;
             if (currentWave >= TotalWaves)
             {

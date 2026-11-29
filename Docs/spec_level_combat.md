@@ -90,9 +90,14 @@ Checkpoint = Wave number:
 | Charging                                                              | low hum that rises with the charge; a short "ting" when full |
 | Fireball fired / hits anything (at position)                          | fire launch / soft poof                                      |
 | Heart / Fireball Charge picked up                                     | two-note chime / rising "fwip" (orange sparkle)              |
+| A Wave cleared (`WaveAnnouncer`)                                      | bell ding                                                    |
 | Last Wave cleared                                                     | the Obstacle level's "Star appeared" effect                  |
 
 The combat sounds were generated for this level (`Assets/Audio/CombatLevel`); the rest are the Obstacle level's and the Kenney packs'.
+
+Wave announcements (`WaveAnnouncer`): a big text pops up in the upper middle of the screen and fades out:
+- a Wave starts (with the spawn warning): "Wave X Start!" (no sound);
+- a Wave is cleared: "Wave Clear!" with the ding; after the last Wave: "All Waves Clear!".
 
 
 ## TODO - Combat Level

@@ -17724,6 +17724,62 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 7087efb24f0b8dd4190f6b00084d2a79, type: 3}
   m_PrefabInstance: {fileID: 1082045372}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &736892358
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 736892360}
+  - component: {fileID: 736892359}
+  m_Layer: 0
+  m_Name: WaveAnnouncer
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &736892359
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 736892358}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b083650060ea8b4bb4a4fcae545edd4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UISystem.WaveAnnouncer
+  startFormat: Wave {0} Start!
+  clearText: Wave Clear!
+  allClearText: All Waves Clear!
+  clearSound: {fileID: 0}
+  clearVolume: 0.7
+  screenHeight: 0.85
+  fontSize: 96
+  startColor: {r: 1, g: 0.95, b: 0.8, a: 1}
+  clearColor: {r: 1, g: 0.83, b: 0.3, a: 1}
+  outlineColor: {r: 0.23, g: 0.11, b: 0.03, a: 1}
+  holdTime: 1.2
+  fadeTime: 0.5
+--- !u!4 &736892360
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 736892358}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 4.07995, y: 2.42842, z: 3.81531}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &738541054
 GameObject:
   m_ObjectHideFlags: 0
@@ -55039,3 +55095,4 @@ SceneRoots:
   - {fileID: 782225448}
   - {fileID: 1276888488}
   - {fileID: 1812586738}
+  - {fileID: 736892360}

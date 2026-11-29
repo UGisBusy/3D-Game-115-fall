@@ -10,6 +10,10 @@ public static class CombatEvents
     // Raised by CombatLevelManager when a Wave begins. (index 0-based, total Waves)
     public static event Action<int, int> WaveStarted;
 
+    // Raised by CombatLevelManager when a Wave is cleared (the last one too, right before AllWavesCleared).
+    // (index 0-based, total Waves)
+    public static event Action<int, int> WaveCleared;
+
     // Raised by CombatLevelManager when the last Wave is cleared and the Star appears. (Star position)
     public static event Action<Vector3> AllWavesCleared;
 
@@ -34,6 +38,8 @@ public static class CombatEvents
 
     // ---------- Raise ----------
     public static void RaiseWaveStarted(int index, int total) => WaveStarted?.Invoke(index, total);
+
+    public static void RaiseWaveCleared(int index, int total) => WaveCleared?.Invoke(index, total);
 
     public static void RaiseAllWavesCleared(Vector3 starPosition) =>
         AllWavesCleared?.Invoke(starPosition);
@@ -62,6 +68,7 @@ public static class CombatEvents
     private static void ResetStatics()
     {
         WaveStarted = null;
+        WaveCleared = null;
         AllWavesCleared = null;
         EnemiesSpawned = null;
         EnemyDied = null;

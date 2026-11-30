@@ -390,7 +390,8 @@ namespace ObstacleLevel
         {
             fadeTime += dt;
             levelUI.SetFade(duration > 0f ? fadeTime / duration : 1f);
-            bool skipped = Time.frameCount != fadeStartFrame && confirmAction.action.WasPressedThisFrame();
+            bool skipped =
+                Time.frameCount != fadeStartFrame && confirmAction.action.WasPressedThisFrame();
             return skipped || fadeTime >= duration;
         }
 

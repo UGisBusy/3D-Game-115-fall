@@ -3824,6 +3824,7 @@ MonoBehaviour:
   FailRetryButton: {fileID: 1573472373}
   FailSaveButton: {fileID: 113083246}
   FailMenuButton: {fileID: 1958358645}
+  failFadeDuration: 2.5
   CompletePanel: {fileID: 1600119073}
   CompleteMenuButton: {fileID: 906837364}
 --- !u!1 &130715517 stripped
@@ -29925,9 +29926,9 @@ MonoBehaviour:
     fullVolumeDistance: 5
     maxDistance: 40
   dashed:
-    particles: {fileID: 0}
+    particles: {fileID: 5361081503003676367, guid: a80c3f9c1595476ca0cf80acbbedf9d4, type: 3}
     sounds:
-    - {fileID: 8300000, guid: 988606b97bf6f3646863a6deab5b4162, type: 3}
+    - {fileID: 8300000, guid: 09d5285a7b110354abcf8bfc9cddcab6, type: 3}
     volume: 0.8
     playWhilePaused: 0
     atPosition: 0

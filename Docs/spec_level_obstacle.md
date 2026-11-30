@@ -19,16 +19,17 @@ State machine, built with `TickState`, `Link` and `LevelTransitions`.
 | State        | Behaviour                                                                                                                   | Links                                                                                                                                 |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | **Start**    | Asks `SpawnManager` to spawn the Player at the start Checkpoint. Counts the Crystals and hides the Star.                    | `StartFinished` → **Play** (next frame)                                                                                               |
-| **Play**     | Normal gameplay. Listens to `LevelEvents.Collected`. Counts each Crystal and shows the Star when the last one is collected. | ESC: `PauseRequested` → **Pause**<br>Player dies: `Failed` → **Dying**<br>Star collected: `Completed` → **Complete**                  |
+| **Play**     | Normal gameplay. Listens to `LevelEvents.Collected`. Counts each Crystal and shows the Star when the last one is collected. | ESC: `PauseRequested` → **Pause**<br>Player dies: `Failed` → **Dying**<br>Star collected: `Completed` → **Completing**                |
 | **Pause**    | Shows the Pause screen. Time, sounds and Player input stop; all are restored on exit.                                       | ESC or Continue: `ContinueRequested` → **Play**<br>Back To Menu: `ExitRequested` → **Exit**                                           |
 | **Dying**    | The Fail screen's dark background fades in over **Fail Fade Duration** (`LevelUIManager`) while the death effect plays. The world keeps running; Player input is off and the Player stops where it died (no falling). | Fade done, or Space: `DeathFinished` → **Fail** |
 | **Fail**     | Shows the Fail screen. Time, sounds and Player input stop; all are restored on exit.                                        | Space or Retry: `RetryRequested` → **Play**, the Player respawns at the active Checkpoint<br>Back To Menu: `ExitRequested` → **Exit** |
+| **Completing** | The Complete screen's dark background fades in over **Complete Fade Duration** (`LevelUIManager`) while the Star effect plays. The world keeps running; Player input is off and the Player stops where it touched the Star. | Fade done, or Space: `CompletingFinished` → **Complete** |
 | **Complete** | Shows the Complete screen. Time, sounds and Player input stop.                                                              | Space or Back To Menu: `ExitRequested` → **Exit**                                                                                     |
 | **Exit**     | Raises `LevelEvents.Exited`; `SequenceManager` goes back to the Main Menu.                                                  | -                                                                                                                                     |
 
 - The Pause, Fail and Complete screens are the shared `LevelUIManager`. Their buttons only raise `LevelTransitions` events, so the UI needs no reference to the Level Manager.
 - The Save button on the Pause and Fail screens raises `LevelEvents.SaveRequested`. For now the Level Manager only logs the active Checkpoint's number (TODO: write the Save File).
-- The cursor shows while Player input is off (Pause, Dying, Fail, Complete) and is locked while playing.
+- The cursor shows while Player input is off (Pause, Dying, Fail, Completing, Complete) and is locked while playing.
 
 ## Spawn and Checkpoints
 - `ObstacleLevelManager` has **Checkpoints**: every Checkpoint in the order the Player reaches them. Element 0 is where the level starts.

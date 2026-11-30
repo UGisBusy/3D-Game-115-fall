@@ -3827,6 +3827,7 @@ MonoBehaviour:
   failFadeDuration: 2.5
   CompletePanel: {fileID: 1600119073}
   CompleteMenuButton: {fileID: 906837364}
+  completeFadeDuration: 2
 --- !u!1 &130715517 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 4761548795467479598, guid: e378c29c5cbb444428f8b989462191f8, type: 3}

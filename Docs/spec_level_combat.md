@@ -8,8 +8,9 @@ Survive all 6 enemy Waves in the arena. When the last Wave is cleared, the **Sta
 ## Level Manager (level logic)
 `CombatLevelManager`, a state machine, same states as the Obstacle level:
 - Start: spawns the Player at the center, then Play.
-- Play: runs the Waves. ESC pauses, the Player dying goes to Dying, the Star completes the level.
+- Play: runs the Waves. ESC pauses, the Player dying goes to Dying, the Star goes to Completing.
 - Dying: the Fail screen's background darkens while the death effect plays (**Fail Fade Duration** on `LevelUIManager`), then Fail. The dead Player stops where it died (no falling). Space skips it.
+- Completing: the same for the Complete screen while the Star effect plays (**Complete Fade Duration**), then Complete. The Player stops where it touched the Star. Space skips it.
 - Pause / Fail / Complete: the shared `LevelUIManager` screens.
 - Exit: back to the Main Menu.
 

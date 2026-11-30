@@ -6,7 +6,8 @@ using UnityEngine.UI;
 /// Control the all screen UI in a level scene (Pause Screen, Fail Screen, and Complete Screen).
 /// Buttons only raise LevelTransitions / LevelEvents, so this needs no ref to the Level Manager,
 /// and the same prefab works in every level scene. Keyboard (ESC / Space) is handled by the Level Manager.
-/// On death the Level Manager first fades in the Fail Panel's background (ShowFailFade / SetFailFade), then ShowFail.
+/// On death / Star pickup the Level Manager first fades in the Fail / Complete Panel's background
+/// (ShowFailFade or ShowCompleteFade, then SetFade), then ShowFail / ShowComplete adds the menu.
 /// </summary>
 public class LevelUIManager : MonoBehaviour
 {
@@ -51,9 +52,17 @@ public class LevelUIManager : MonoBehaviour
     [SerializeField]
     private Button CompleteMenuButton;
 
-    private Graphic failBackground; // the Fail Panel's dark Image
-    private float failBackgroundAlpha; // its alpha as set in the scene
-    private GameObject[] failContent = System.Array.Empty<GameObject>(); // the menu on top of it
+    [Tooltip(
+        "Seconds the Complete Screen's dark background takes to fade in while the Star pickup effect plays, "
+            + "before its menu shows. Space skips it."
+    )]
+    [SerializeField]
+    [Min(0f)]
+    private float completeFadeDuration = 2f;
+
+    private ScreenFade failFade;
+    private ScreenFade completeFade;
+    private ScreenFade activeFade; // the one SetFade changes
 
     private void Awake()
     {
@@ -93,24 +102,11 @@ public class LevelUIManager : MonoBehaviour
             throw new System.NullReferenceException("Level UI Manager has no Complete Menu Button");
 
         BindButtons();
-        CacheFailFade();
+        failFade = new ScreenFade(FailPanel);
+        completeFade = new ScreenFade(CompletePanel);
 
         // nothing is shown until the Level Manager asks
         HideAll();
-    }
-
-    // The Fail Panel's own Image is the dark background; its children (title, buttons) are the menu.
-    private void CacheFailFade()
-    {
-        failBackground = FailPanel.GetComponent<Graphic>();
-        if (failBackground != null)
-            failBackgroundAlpha = failBackground.color.a;
-
-        var content = new System.Collections.Generic.List<GameObject>();
-        foreach (Transform child in FailPanel.transform)
-            if (child.gameObject.activeSelf) // ones hidden in the scene stay hidden
-                content.Add(child.gameObject);
-        failContent = content.ToArray();
     }
 
     // Buttons live and die with this scene, so listeners are never removed.
@@ -134,34 +130,38 @@ public class LevelUIManager : MonoBehaviour
 
     public float FailFadeDuration => failFadeDuration;
 
-    // Fail Screen without its menu, background fully clear. Then SetFailFade darkens it, ShowFail finishes.
-    public void ShowFailFade()
-    {
-        ShowOnly(FailPanel);
-        SetFailContentVisible(false);
-        SetFailFade(0f);
-    }
+    public float CompleteFadeDuration => completeFadeDuration;
 
-    // progress: 0 = clear, 1 = as dark as the Fail Screen.
-    public void SetFailFade(float progress)
-    {
-        if (failBackground == null)
-            return;
-        Color color = failBackground.color;
-        color.a = failBackgroundAlpha * Mathf.Clamp01(progress);
-        failBackground.color = color;
-    }
+    // Fail / Complete Screen without its menu, background fully clear. Then SetFade darkens it,
+    // ShowFail / ShowComplete finishes.
+    public void ShowFailFade() => StartFade(FailPanel, failFade);
 
-    public void ShowFail()
-    {
-        ShowOnly(FailPanel);
-        SetFailContentVisible(true);
-        SetFailFade(1f);
-    }
+    public void ShowCompleteFade() => StartFade(CompletePanel, completeFade);
 
-    public void ShowComplete() => ShowOnly(CompletePanel);
+    // progress: 0 = clear, 1 = as dark as the screen being faded in.
+    public void SetFade(float progress) => activeFade?.SetProgress(progress);
+
+    public void ShowFail() => ShowFull(FailPanel, failFade);
+
+    public void ShowComplete() => ShowFull(CompletePanel, completeFade);
 
     public void HideAll() => ShowOnly(null);
+
+    private void StartFade(GameObject panel, ScreenFade fade)
+    {
+        ShowOnly(panel);
+        activeFade = fade;
+        fade.SetContentVisible(false);
+        fade.SetProgress(0f);
+    }
+
+    private void ShowFull(GameObject panel, ScreenFade fade)
+    {
+        ShowOnly(panel);
+        activeFade = null;
+        fade.SetContentVisible(true);
+        fade.SetProgress(1f);
+    }
 
     private void ShowOnly(GameObject panel)
     {
@@ -170,9 +170,42 @@ public class LevelUIManager : MonoBehaviour
         CompletePanel.SetActive(CompletePanel == panel);
     }
 
-    private void SetFailContentVisible(bool visible)
+    /// <summary>
+    /// A screen whose own Image is the dark background and whose children (title, buttons) are the menu,
+    /// so the background can fade in first and the menu show after.
+    /// </summary>
+    private class ScreenFade
     {
-        foreach (GameObject content in failContent)
-            content.SetActive(visible);
+        private readonly Graphic background;
+        private readonly float backgroundAlpha; // as set in the scene
+        private readonly GameObject[] content;
+
+        public ScreenFade(GameObject panel)
+        {
+            background = panel.GetComponent<Graphic>();
+            if (background != null)
+                backgroundAlpha = background.color.a;
+
+            var list = new System.Collections.Generic.List<GameObject>();
+            foreach (Transform child in panel.transform)
+                if (child.gameObject.activeSelf) // ones hidden in the scene stay hidden
+                    list.Add(child.gameObject);
+            content = list.ToArray();
+        }
+
+        public void SetProgress(float progress)
+        {
+            if (background == null)
+                return;
+            Color color = background.color;
+            color.a = backgroundAlpha * Mathf.Clamp01(progress);
+            background.color = color;
+        }
+
+        public void SetContentVisible(bool visible)
+        {
+            foreach (GameObject child in content)
+                child.SetActive(visible);
+        }
     }
 }

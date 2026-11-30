@@ -47803,6 +47803,7 @@ MonoBehaviour:
     atPosition: 1
     fullVolumeDistance: 5
     maxDistance: 40
+  bow: {fileID: 1513138054}
 --- !u!4 &1812586738
 Transform:
   m_ObjectHideFlags: 0

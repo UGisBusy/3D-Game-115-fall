@@ -88,8 +88,15 @@ namespace EffectSystem
         [SerializeField]
         private Effect impact;
 
+        [SerializeField]
         private BowAbility bow;
         private AudioSource chargingSource;
+
+        private void Awake()
+        {
+            if (bow == null)
+                throw new System.NullReferenceException("Combat Effects has no Bow");
+        }
 
         // ---------------- Charging loop ----------------
 
@@ -97,12 +104,6 @@ namespace EffectSystem
         {
             if (chargingLoop == null)
                 return;
-            if (bow == null)
-            {
-                bow = FindFirstObjectByType<BowAbility>();
-                if (bow == null)
-                    return;
-            }
             if (chargingSource == null)
                 chargingSource = CreateChargingSource();
 

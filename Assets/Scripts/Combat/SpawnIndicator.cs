@@ -16,7 +16,7 @@ public class SpawnIndicator : MonoBehaviour
     private float scrollSpeed;
     private float pulse;
     private float shown; // 0-1, the fade
-    private bool target;
+    private bool target; // fading in (true) or out (false)
     private MeshRenderer meshRenderer;
 
     /// <summary>A flat quad under `parent` covering `area` on the ground, hidden until SetShown(true).</summary>
@@ -79,17 +79,24 @@ public class SpawnIndicator : MonoBehaviour
         indicator.scrollSpeed = scrollSpeed;
         indicator.pulse = pulse;
         indicator.Apply();
+        indicator.enabled = false;
         return indicator;
     }
 
-    public void SetShown(bool value) => target = value;
+    // Called every frame by EnemySpawner. Showing wakes it up; hiding lets Update fade it out, then sleep.
+    public void SetShown(bool value)
+    {
+        target = value;
+        if (value)
+            enabled = true;
+    }
 
-    // Hide at once (no fade), e.g. when everything is cleared on a respawn.
     public void HideNow()
     {
         target = false;
         shown = 0f;
         Apply();
+        enabled = false;
     }
 
     private void Update()
@@ -102,6 +109,9 @@ public class SpawnIndicator : MonoBehaviour
             material.mainTextureOffset = offset;
         }
         Apply();
+
+        if (shown <= 0f && !target)
+            enabled = false;
     }
 
     private void Apply()

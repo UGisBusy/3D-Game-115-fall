@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 7271312062016810145}
   - component: {fileID: 2260919041545306455}
   - component: {fileID: 1363704481705316248}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: SpinningBlade
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -77,7 +77,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TrapSystem.SpinningBlade
   spinSpeed: 120
   damage: 1
-  pushSpeed: 40
+  pushSpeed: 8
+  pushUp: 6
   pushDuration: 0.3
 --- !u!1 &2532067944632569214
 GameObject:
@@ -91,7 +92,7 @@ GameObject:
   - component: {fileID: 7674763116975164919}
   - component: {fileID: 5021753043732485305}
   - component: {fileID: 789018256315613168}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: BladeLeft
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -204,7 +205,7 @@ GameObject:
   - component: {fileID: 3065405411996691884}
   - component: {fileID: 1809515016396814124}
   - component: {fileID: 498479592516951024}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: Rod
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -318,7 +319,7 @@ GameObject:
   - component: {fileID: 4574450687814224183}
   - component: {fileID: 5771011341246744094}
   - component: {fileID: 9182679020581973953}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: BladeRight
   m_TagString: Untagged
   m_Icon: {fileID: 0}

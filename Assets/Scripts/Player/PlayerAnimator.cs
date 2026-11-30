@@ -210,7 +210,8 @@ namespace PlayerSystem
             if (animator == null)
                 return;
 
-            Vector3 velocity = motor.Velocity;
+            // Own movement only: riding a moving platform without input plays idle, not run.
+            Vector3 velocity = motor.OwnVelocity;
             bool charging = bow != null && bow.isActiveAndEnabled && bow.IsCharging;
 
             // ---- air ----

@@ -72,6 +72,9 @@ namespace PlayerSystem
         // --- Read-only state ---
         public bool IsGrounded { get; private set; }
         public Vector3 Velocity => rb.linearVelocity;
+
+        // Velocity relative to the moving ground the Player stands on (zero while just riding a platform).
+        public Vector3 OwnVelocity => rb.linearVelocity - lastCarryVelocity;
         public bool CanJump => IsGrounded && !IsJumpBlocked;
 
         public float SpeedMultiplier

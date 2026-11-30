@@ -85,9 +85,10 @@ namespace EffectSystem
             spawned.Play(PlayerCenter(), masterVolume);
         }
 
+        // The wind streaks blow backward, past the Player.
         private void OnDashStarted(Vector3 direction)
         {
-            dashed.Play(PlayerCenter(), masterVolume);
+            dashed.Play(PlayerCenter(), Quaternion.LookRotation(-direction), masterVolume);
         }
 
         private void OnCollected(Collectible collectible)

@@ -12,7 +12,8 @@ public static class LevelTransitions
 {
     // Fired by Level Manger
     public static event Action StartFinished; // finish starting
-    public static event Action Failed; // Player died
+    public static event Action Failed; // Player died: the death plays while the screen darkens
+    public static event Action DeathFinished; // death fade done (or skipped with Space): show the Fail menu
     public static event Action Completed; // Star collected
 
     // Fired by input or UI
@@ -31,6 +32,13 @@ public static class LevelTransitions
 
     public static EventWrapper FailedWrapper { get; } =
         new EventWrapper { Subscribe = h => Failed += h, Unsubscribe = h => Failed -= h };
+
+    public static EventWrapper DeathFinishedWrapper { get; } =
+        new EventWrapper
+        {
+            Subscribe = h => DeathFinished += h,
+            Unsubscribe = h => DeathFinished -= h,
+        };
 
     public static EventWrapper CompletedWrapper { get; } =
         new EventWrapper { Subscribe = h => Completed += h, Unsubscribe = h => Completed -= h };
@@ -68,6 +76,8 @@ public static class LevelTransitions
 
     public static void RaiseFailed() => Failed?.Invoke();
 
+    public static void RaiseDeathFinished() => DeathFinished?.Invoke();
+
     public static void RaiseCompleted() => Completed?.Invoke();
 
     public static void RaisePauseRequested() => PauseRequested?.Invoke();
@@ -86,6 +96,7 @@ public static class LevelTransitions
         PauseRequested = null;
         ContinueRequested = null;
         Failed = null;
+        DeathFinished = null;
         RetryRequested = null;
         Completed = null;
         ExitRequested = null;

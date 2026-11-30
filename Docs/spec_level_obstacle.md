@@ -19,15 +19,16 @@ State machine, built with `TickState`, `Link` and `LevelTransitions`.
 | State        | Behaviour                                                                                                                   | Links                                                                                                                                 |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | **Start**    | Asks `SpawnManager` to spawn the Player at the start Checkpoint. Counts the Crystals and hides the Star.                    | `StartFinished` → **Play** (next frame)                                                                                               |
-| **Play**     | Normal gameplay. Listens to `LevelEvents.Collected`. Counts each Crystal and shows the Star when the last one is collected. | ESC: `PauseRequested` → **Pause**<br>Player dies: `Failed` → **Fail**<br>Star collected: `Completed` → **Complete**                   |
+| **Play**     | Normal gameplay. Listens to `LevelEvents.Collected`. Counts each Crystal and shows the Star when the last one is collected. | ESC: `PauseRequested` → **Pause**<br>Player dies: `Failed` → **Dying**<br>Star collected: `Completed` → **Complete**                  |
 | **Pause**    | Shows the Pause screen. Time, sounds and Player input stop; all are restored on exit.                                       | ESC or Continue: `ContinueRequested` → **Play**<br>Back To Menu: `ExitRequested` → **Exit**                                           |
+| **Dying**    | The Fail screen's dark background fades in over **Fail Fade Duration** (`LevelUIManager`) while the death effect plays. The world keeps running; Player input is off and the Player stops where it died (no falling). | Fade done, or Space: `DeathFinished` → **Fail** |
 | **Fail**     | Shows the Fail screen. Time, sounds and Player input stop; all are restored on exit.                                        | Space or Retry: `RetryRequested` → **Play**, the Player respawns at the active Checkpoint<br>Back To Menu: `ExitRequested` → **Exit** |
 | **Complete** | Shows the Complete screen. Time, sounds and Player input stop.                                                              | Space or Back To Menu: `ExitRequested` → **Exit**                                                                                     |
 | **Exit**     | Raises `LevelEvents.Exited`; `SequenceManager` goes back to the Main Menu.                                                  | -                                                                                                                                     |
 
 - The Pause, Fail and Complete screens are the shared `LevelUIManager`. Their buttons only raise `LevelTransitions` events, so the UI needs no reference to the Level Manager.
 - The Save button on the Pause and Fail screens raises `LevelEvents.SaveRequested`. For now the Level Manager only logs the active Checkpoint's number (TODO: write the Save File).
-- The cursor shows while Player input is off (Pause, Fail, Complete) and is locked while playing.
+- The cursor shows while Player input is off (Pause, Dying, Fail, Complete) and is locked while playing.
 
 ## Spawn and Checkpoints
 - `ObstacleLevelManager` has **Checkpoints**: every Checkpoint in the order the Player reaches them. Element 0 is where the level starts.
@@ -35,7 +36,7 @@ State machine, built with `TickState`, `Link` and `LevelTransitions`.
   - From the Menu: `SequenceManager` calls `StartLevel(x)` and the Player starts at **Checkpoints** element x (Start = 0, Resume = the saved number).
   - Scene played directly in the editor: at **Test Checkpoint**, or element 0 when it is empty.
 - Only one Checkpoint is active at a time. A Checkpoint is a flag: the pole of Quaternius' `Goal_Flag` (its base sunk under the floor, its own wavy cloth hidden) with a flat cloth. Touching it makes it the active one: its cloth and its minimap icon turn from red to green. The Checkpoint the Player starts at turns active as soon as the Player spawns on it.
-- When the Player dies, the Fail screen opens. Retry respawns the Player at the active Checkpoint (green).
+- When the Player dies, the screen darkens while the death effect plays, then the Fail screen opens (Space skips the wait). Retry respawns the Player at the active Checkpoint (green).
 
 ## Death Zone
 - A trigger box under the level. When the Player falls into it, the Player dies.

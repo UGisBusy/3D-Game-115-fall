@@ -10,8 +10,9 @@ namespace ObstacleLevel
     /// Obstacle level flow. States (event-driven through Links):
     ///   Start    --StartFinished-->     Play      spawn the Player at the start Checkpoint
     ///   Play     --PauseRequested-->    Pause     ESC
-    ///   Play     --Failed-->            Fail      Player died
+    ///   Play     --Failed-->            Dying     Player died: the screen darkens while the death effect plays
     ///   Play     --Completed-->         Complete  Star collected
+    ///   Dying    --DeathFinished-->     Fail      fade done, or Space skips it
     ///   Pause    --ContinueRequested--> Play      ESC or Continue Button
     ///   Pause    --ExitRequested-->     Exit      Back To Menu Button
     ///   Fail     --RetryRequested-->    Play      Space or Retry Button: respawn at the active Checkpoint
@@ -75,10 +76,14 @@ namespace ObstacleLevel
         private int crystalTotal;
         private int crystalCollected;
 
+        private float dyingTime;
+        private int dyingStartFrame;
+
         private StateMachine stateMachine;
         private TickState startState,
             playState,
             pauseState,
+            dyingState,
             failState,
             completeState,
             exitState;
@@ -157,6 +162,7 @@ namespace ObstacleLevel
             );
             playState = new TickState("Play", OnPlayEnter, OnPlayExit, PlayTick);
             pauseState = new TickState("Pause", OnPauseEnter, OnPauseExit, PauseTick);
+            dyingState = new TickState("Dying", OnDyingEnter, tick: DyingTick);
             failState = new TickState("Fail", OnFailEnter, OnFailExit, FailTick);
             completeState = new TickState(
                 "Complete",
@@ -169,11 +175,13 @@ namespace ObstacleLevel
             startState.AddLink(new Link(playState, LevelTransitions.StartFinishedWrapper));
 
             playState.AddLink(new Link(pauseState, LevelTransitions.PauseRequestedWrapper));
-            playState.AddLink(new Link(failState, LevelTransitions.FailedWrapper));
+            playState.AddLink(new Link(dyingState, LevelTransitions.FailedWrapper));
             playState.AddLink(new Link(completeState, LevelTransitions.CompletedWrapper));
 
             pauseState.AddLink(new Link(playState, LevelTransitions.ContinueRequestedWrapper));
             pauseState.AddLink(new Link(exitState, LevelTransitions.ExitRequestedWrapper));
+
+            dyingState.AddLink(new Link(failState, LevelTransitions.DeathFinishedWrapper));
 
             failState.AddLink(new Link(playState, LevelTransitions.RetryRequestedWrapper));
             failState.AddLink(new Link(exitState, LevelTransitions.ExitRequestedWrapper));
@@ -238,8 +246,8 @@ namespace ObstacleLevel
             PlayerEvents.Died -= OnPlayerDied;
         }
 
-        // The Fail Screen freezes the level at once; the death effect keeps playing over it
-        // (its Effect has Play While Paused on, in LevelEffects).
+        // Dying darkens the screen while the death effect plays, then the Fail Screen freezes the level
+        // (the death Effect has Play While Paused on, in LevelEffects, so it finishes over it when skipped).
         private void OnPlayerDied() => LevelTransitions.RaiseFailed();
 
         // Counts the Crystals placed in the level. Runs at the start, before any is collected.
@@ -322,6 +330,34 @@ namespace ObstacleLevel
             {
                 LevelTransitions.RaiseContinueRequested();
             }
+        }
+
+        // ---------------- Dying ----------------
+
+        private void OnDyingEnter()
+        {
+            // The world keeps running, but the Player can't act. Input off also stops Space (jump) from
+            // reaching the dead Player, whose RespawnRequested would respawn it through the SpawnManager.
+            player.Input.SetEnabled(false);
+            // The dead Player stops where it died instead of falling (e.g. on into the Death Zone);
+            // spawning resets the Motor, so Retry unfreezes it.
+            player.Motor.SetFrozen(true);
+            dyingTime = 0f;
+            dyingStartFrame = Time.frameCount;
+            levelUI.ShowFailFade();
+        }
+
+        private void DyingTick(float dt)
+        {
+            dyingTime += dt;
+            float duration = levelUI.FailFadeDuration;
+            levelUI.SetFailFade(duration > 0f ? dyingTime / duration : 1f);
+
+            // Space skips to the Fail Screen (not a press from the frame the Player died in).
+            bool skipped =
+                Time.frameCount != dyingStartFrame && confirmAction.action.WasPressedThisFrame();
+            if (skipped || dyingTime >= duration)
+                LevelTransitions.RaiseDeathFinished();
         }
 
         // ---------------- Fail ----------------

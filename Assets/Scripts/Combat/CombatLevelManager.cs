@@ -8,8 +8,9 @@ using UnityEngine.InputSystem;
 /// States (all event-driven through Links):
 ///   Start    --StartFinished-->     Play      init level, spawn Player at center
 ///   Play     --PauseRequested-->    Pause     ESC
-///   Play     --Failed-->            Fail      Player died
+///   Play     --Failed-->            Dying     Player died: the screen darkens while the death effect plays
 ///   Play     --Completed-->         Complete  Star collected
+///   Dying    --DeathFinished-->     Fail      fade done, or Space skips it
 ///   Pause    --ContinueRequested--> Play      ESC or Continue Button
 ///   Pause    --ExitRequested-->     Exit      Back To Menu Button
 ///   Fail     --RetryRequested-->    Play      Space or Retry Button
@@ -78,6 +79,7 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
     private TickState startState,
         playState,
         pauseState,
+        dyingState,
         failState,
         completeState,
         exitState;
@@ -88,6 +90,10 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
     private bool waveActive;
     private bool allWavesCleared;
     private float waveTimer;
+
+    // ---- Dying ----
+    private float dyingTime;
+    private int dyingStartFrame;
 
     private void Awake()
     {
@@ -159,6 +165,7 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
         );
         playState = new TickState("Play", OnPlayEnter, OnPlayExit, PlayTick);
         pauseState = new TickState("Pause", OnPauseEnter, OnPauseExit, PauseTick);
+        dyingState = new TickState("Dying", OnDyingEnter, tick: DyingTick);
         failState = new TickState("Fail", OnFailEnter, OnFailExit, FailTick);
         completeState = new TickState("Complete", OnCompleteEnter, OnCompleteExit, CompleteTick);
         exitState = new TickState("Exit", OnExitEnter);
@@ -166,11 +173,13 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
         startState.AddLink(new Link(playState, LevelTransitions.StartFinishedWrapper));
 
         playState.AddLink(new Link(pauseState, LevelTransitions.PauseRequestedWrapper));
-        playState.AddLink(new Link(failState, LevelTransitions.FailedWrapper));
+        playState.AddLink(new Link(dyingState, LevelTransitions.FailedWrapper));
         playState.AddLink(new Link(completeState, LevelTransitions.CompletedWrapper));
 
         pauseState.AddLink(new Link(playState, LevelTransitions.ContinueRequestedWrapper));
         pauseState.AddLink(new Link(exitState, LevelTransitions.ExitRequestedWrapper));
+
+        dyingState.AddLink(new Link(failState, LevelTransitions.DeathFinishedWrapper));
 
         failState.AddLink(new Link(playState, LevelTransitions.RetryRequestedWrapper));
         failState.AddLink(new Link(exitState, LevelTransitions.ExitRequestedWrapper));
@@ -219,7 +228,7 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
         debugEnemies = enemySpawner != null ? enemySpawner.AliveCount : 0;
     }
 
-    // The Fail Screen freezes the level at once; a death effect with Play While Paused keeps playing over it.
+    // Dying darkens the screen while the death effect plays, then the Fail Screen freezes the level.
     private void OnPlayerDied() => LevelTransitions.RaiseFailed();
 
     private void OnCollected(Collectible collectible)
@@ -250,6 +259,33 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
     {
         if (PausePressed())
             LevelTransitions.RaiseContinueRequested();
+    }
+
+    // ---------------- Dying ----------------
+
+    private void OnDyingEnter()
+    {
+        // The world keeps running, but the Player can't act. Input off also stops Space (jump) from
+        // reaching the dead Player.
+        SetPlayerInputEnabled(false);
+        // The dead Player stops where it died instead of falling; spawning resets the Motor, so Retry unfreezes it.
+        if (player != null)
+            player.Motor.SetFrozen(true);
+        dyingTime = 0f;
+        dyingStartFrame = Time.frameCount;
+        levelUI.ShowFailFade();
+    }
+
+    private void DyingTick(float dt)
+    {
+        dyingTime += dt;
+        float duration = levelUI.FailFadeDuration;
+        levelUI.SetFailFade(duration > 0f ? dyingTime / duration : 1f);
+
+        // Space skips to the Fail Screen (not a press from the frame the Player died in).
+        bool skipped = Time.frameCount != dyingStartFrame && WasPressed(confirmAction);
+        if (skipped || dyingTime >= duration)
+            LevelTransitions.RaiseDeathFinished();
     }
 
     // ---------------- Fail ----------------

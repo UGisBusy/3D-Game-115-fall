@@ -6,6 +6,7 @@ using UnityEngine.UI;
 /// Control the all screen UI in a level scene (Pause Screen, Fail Screen, and Complete Screen).
 /// Buttons only raise LevelTransitions / LevelEvents, so this needs no ref to the Level Manager,
 /// and the same prefab works in every level scene. Keyboard (ESC / Space) is handled by the Level Manager.
+/// On death the Level Manager first fades in the Fail Panel's background (ShowFailFade / SetFailFade), then ShowFail.
 /// </summary>
 public class LevelUIManager : MonoBehaviour
 {
@@ -35,12 +36,24 @@ public class LevelUIManager : MonoBehaviour
     [SerializeField]
     private Button FailMenuButton;
 
+    [Tooltip(
+        "Seconds the Fail Screen's dark background takes to fade in while the death effect plays, "
+            + "before its menu shows. Space skips it."
+    )]
+    [SerializeField]
+    [Min(0f)]
+    private float failFadeDuration = 2.5f;
+
     [Header("Complete Screen")]
     [SerializeField]
     private GameObject CompletePanel;
 
     [SerializeField]
     private Button CompleteMenuButton;
+
+    private Graphic failBackground; // the Fail Panel's dark Image
+    private float failBackgroundAlpha; // its alpha as set in the scene
+    private GameObject[] failContent = System.Array.Empty<GameObject>(); // the menu on top of it
 
     private void Awake()
     {
@@ -80,9 +93,24 @@ public class LevelUIManager : MonoBehaviour
             throw new System.NullReferenceException("Level UI Manager has no Complete Menu Button");
 
         BindButtons();
+        CacheFailFade();
 
         // nothing is shown until the Level Manager asks
         HideAll();
+    }
+
+    // The Fail Panel's own Image is the dark background; its children (title, buttons) are the menu.
+    private void CacheFailFade()
+    {
+        failBackground = FailPanel.GetComponent<Graphic>();
+        if (failBackground != null)
+            failBackgroundAlpha = failBackground.color.a;
+
+        var content = new System.Collections.Generic.List<GameObject>();
+        foreach (Transform child in FailPanel.transform)
+            if (child.gameObject.activeSelf) // ones hidden in the scene stay hidden
+                content.Add(child.gameObject);
+        failContent = content.ToArray();
     }
 
     // Buttons live and die with this scene, so listeners are never removed.
@@ -104,7 +132,32 @@ public class LevelUIManager : MonoBehaviour
 
     public void ShowPause() => ShowOnly(PausePanel);
 
-    public void ShowFail() => ShowOnly(FailPanel);
+    public float FailFadeDuration => failFadeDuration;
+
+    // Fail Screen without its menu, background fully clear. Then SetFailFade darkens it, ShowFail finishes.
+    public void ShowFailFade()
+    {
+        ShowOnly(FailPanel);
+        SetFailContentVisible(false);
+        SetFailFade(0f);
+    }
+
+    // progress: 0 = clear, 1 = as dark as the Fail Screen.
+    public void SetFailFade(float progress)
+    {
+        if (failBackground == null)
+            return;
+        Color color = failBackground.color;
+        color.a = failBackgroundAlpha * Mathf.Clamp01(progress);
+        failBackground.color = color;
+    }
+
+    public void ShowFail()
+    {
+        ShowOnly(FailPanel);
+        SetFailContentVisible(true);
+        SetFailFade(1f);
+    }
 
     public void ShowComplete() => ShowOnly(CompletePanel);
 
@@ -115,5 +168,11 @@ public class LevelUIManager : MonoBehaviour
         PausePanel.SetActive(PausePanel == panel);
         FailPanel.SetActive(FailPanel == panel);
         CompletePanel.SetActive(CompletePanel == panel);
+    }
+
+    private void SetFailContentVisible(bool visible)
+    {
+        foreach (GameObject content in failContent)
+            content.SetActive(visible);
     }
 }

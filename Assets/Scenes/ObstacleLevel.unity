@@ -95038,7 +95038,7 @@ MonoBehaviour:
   groundCheckRadius: 0.225
   groundMask:
     serializedVersion: 2
-    m_Bits: 55
+    m_Bits: 567
   maxStepHeight: 0.25
   externalDamping: 8
 --- !u!54 &1237701002

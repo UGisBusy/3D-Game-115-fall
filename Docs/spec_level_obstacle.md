@@ -68,7 +68,7 @@ One base class, `PushableBox`. The two types of box have a different way to move
 - A Crate that is stuck (on every side it either can't move, or there is no room for the Player to push from, like in a corner) goes back to its start after the Player pushes it for 1 s, so the puzzle can't be soft-locked.
 - A destroyed box goes back to its start position. If something is there (another box, the Player), it waits out of sight until the start is free, so it never respawns inside something.
 - Every box's start is marked on the floor with yellow corner brackets (`StartMarker`), as big as the box. The box covers it at first; once the box is moved away, the Player can see where it respawns.
-- A Crate passes through Spinning Blades, so a blade can't knock it off the path.
+- A Crate passes through Spinning Blades, so a blade can't knock it off the path: the `Crate` and `Blade` layers don't collide (Project Settings > Physics > Layer Collision Matrix). The Player's ground check includes the `Crate` layer, so the Player can still stand and jump on a Crate.
 
 ### Pressure Plate and Gate
 - The Player or a box pressing the Plate's red pad opens the Gate. It must cover at least `pressThreshold` (50%) of the pad, seen from above, so touching the edge does nothing. The red pad is 1 m wide: a Crate opens it when about half on it, the Player has to stand almost fully on it (the Player covers at most about 56%).

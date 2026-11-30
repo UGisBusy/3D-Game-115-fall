@@ -1,6 +1,5 @@
 using EffectSystem;
 using PlayerSystem;
-using TrapSystem;
 using UnityEngine;
 
 namespace ObstacleLevel
@@ -9,7 +8,8 @@ namespace ObstacleLevel
     /// Movable Env Obj. A small box that let the Player pushes just by walking/dashing into it.
     ///   Player pushes a side   -> the box is free to move, physics pushes it at the Player's speed
     ///   Player stops pushing   -> the box stops at once, no sliding more
-    ///   A blade spins into it  -> passes through, blades only hit the Player
+    ///   A blade spins into it  -> passes through, the Crate and Blade layers
+    ///                             don't collide (Layer Collision Matrix)
     ///   Stuck (e.g. in a corner) -> pushing it for StuckTime sends it back to its start
     /// Its weight is the Rigidbody's mass: a heavier box takes longer to reach the Player's speed.
     /// </summary>
@@ -34,22 +34,6 @@ namespace ObstacleLevel
 
         private bool isPushed; // the Player pushed a side in the last physics step
         private float pushedStillTime; // how long the Player has pushed it without it moving
-
-        // Crates pass through blades.
-        private void Start()
-        {
-            Collider crate = GetComponent<Collider>();
-
-            foreach (
-                SpinningBlade blade in FindObjectsByType<SpinningBlade>(FindObjectsSortMode.None)
-            )
-            {
-                foreach (Collider part in blade.GetComponentsInChildren<Collider>())
-                {
-                    Physics.IgnoreCollision(crate, part); // ignore the blade's colliders
-                }
-            }
-        }
 
         protected override void OnPushed(Player player, Vector3 direction)
         {

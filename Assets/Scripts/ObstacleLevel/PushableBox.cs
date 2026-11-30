@@ -218,7 +218,7 @@ namespace ObstacleLevel
 
         // How far the box can move in direction, up to maxDistance, before it touches something solid.
         // These don't count: the box itself, the Player
-        // What physics ignores for this box (a Crate and the blades): a cast doesn't know about ignored pairs.
+        // Layers that don't collide with this box's layer (a Crate and the blades): a cast doesn't follow the collision matrix.
         // Prevent clipping
         public float FreeDistance(Vector3 direction, float maxDistance, List<Rigidbody> moving) // ignored rigidbodies
         {
@@ -245,7 +245,10 @@ namespace ObstacleLevel
                 bool ignored =
                     body == rb
                     || hits[i].collider.TryGetComponent(out Player _)
-                    || Physics.GetIgnoreCollision(boxCollider, hits[i].collider) // a Crate or blades
+                    || Physics.GetIgnoreLayerCollision(
+                        gameObject.layer,
+                        hits[i].collider.gameObject.layer
+                    ) // a Crate and the blades
                     || (body != null && moving != null && moving.Contains(body))
                     || (body == null && alreadyOverlaps);
 

@@ -157,18 +157,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ObstacleLevel.PushBox
   breakEffect:
     particles: {fileID: 141433446842962269, guid: 9fe8f8b3288e45a44af36ff8aa04486e, type: 3}
-    sound: {fileID: 8300000, guid: d634913aeb2180241a4148398a3c5215, type: 3}
+    sounds:
+    - {fileID: 8300000, guid: d634913aeb2180241a4148398a3c5215, type: 3}
     volume: 0.8
   respawnEffect:
     particles: {fileID: 9157105887711914197, guid: c4f829cb7dd4b864caf8832ec5b1ee55, type: 3}
-    sound: {fileID: 8300000, guid: 7c086155b65931b44a96583d70c3a96c, type: 3}
+    sounds:
+    - {fileID: 8300000, guid: 7c086155b65931b44a96583d70c3a96c, type: 3}
     volume: 0.8
   startMarker: {fileID: 1100000000000000001, guid: a63d7827f39b472c8752f35fa3404df5, type: 3}
   moveDistance: 4
   gridSize: 2
   hitEffect:
     particles: {fileID: 3432958286849152088, guid: 87ee7299dd44ed747af24dbb91bcd33b, type: 3}
-    sound: {fileID: 8300000, guid: 9046a1fbd550e1d4195c86729161571a, type: 3}
+    sounds:
+    - {fileID: 8300000, guid: 9046a1fbd550e1d4195c86729161571a, type: 3}
     volume: 0.8
   bounce:
     backSpeed: 8

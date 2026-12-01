@@ -3,7 +3,8 @@ using UnityEngine;
 
 /// <summary>
 /// Turns Wave data into enemies. CombatLevelManager decides when a Wave starts; this decides where enemies go.
-///  - Each group spawns `count` enemies of its type in its area, `delay` sec after the Wave starts.
+///  - Each group spawns `count` enemies of its type in its area, `delay` + warningTime sec after the Wave starts.
+///    For warningTime before that, its area shows a SpawnIndicator (one per area, however many groups overlap).
 ///  - Positions are random on the bottom of the area's BoxCollider, at least minSpacing apart.
 ///    The BoxCollider can be disabled; only its size is used.
 ///  - Enemies face this object's position, so put it at the arena center.
@@ -21,7 +22,8 @@ public class EnemySpawner : MonoBehaviour
     private class PendingGroup
     {
         public EnemyGroup group;
-        public float timeLeft;
+        public BoxCollider area; // picked when queued (Random too), so its indicator knows where to go
+        public float timeLeft; // until it spawns: the group's delay + Warning Time
     }
 
     [Header("Enemy Prefabs")]
@@ -48,9 +50,45 @@ public class EnemySpawner : MonoBehaviour
     [SerializeField]
     private int maxTries = 10; // random tries to find a free spot before giving up on spacing
 
+    [Header("Spawn Warning")]
+    [Tooltip(
+        "Seconds the area's indicator shows before a group appears. Every group waits this long after its delay, "
+            + "so CombatLevelManager starts each Wave this much earlier."
+    )]
+    [SerializeField]
+    [Min(0f)]
+    private float warningTime = 1.5f;
+
+    [Tooltip("Red striped ground material. Empty = Resources/SpawnIndicator.")]
+    [SerializeField]
+    private Material indicatorMaterial;
+
+    [Tooltip("Meters per stripe pattern repeat (bigger = wider stripes).")]
+    [SerializeField]
+    [Min(0.05f)]
+    private float indicatorStripeSize = 1.2f;
+
+    [Tooltip("Seconds to fade the indicator in / out.")]
+    [SerializeField]
+    [Min(0.01f)]
+    private float indicatorFade = 0.15f;
+
+    [Tooltip("How fast the stripes slide (pattern repeats per second).")]
+    [SerializeField]
+    private float indicatorScroll = 0.6f;
+
+    [Tooltip("How much the indicator pulses (0 = steady).")]
+    [SerializeField]
+    [Range(0f, 1f)]
+    private float indicatorPulse = 0.35f;
+
     private readonly List<GameObject> alive = new();
     private readonly List<PendingGroup> pending = new();
     private readonly List<BoxCollider> areaBuffer = new();
+    private readonly Dictionary<BoxCollider, SpawnIndicator> indicators = new();
+    private readonly HashSet<BoxCollider> warnedAreas = new();
+
+    public float WarningTime => warningTime;
 
     public int AliveCount
     {
@@ -71,13 +109,17 @@ public class EnemySpawner : MonoBehaviour
         if (wave == null || wave.groups == null)
             return;
 
+        // every group goes through the queue: its area's indicator shows for warningTime, then it spawns
         foreach (EnemyGroup group in wave.groups)
-        {
-            if (group.delay <= 0f)
-                SpawnGroup(group);
-            else
-                pending.Add(new PendingGroup { group = group, timeLeft = group.delay });
-        }
+            pending.Add(
+                new PendingGroup
+                {
+                    group = group,
+                    area = GetArea(group.area),
+                    timeLeft = group.delay + warningTime,
+                }
+            );
+        UpdateIndicators();
     }
 
     // Removes all enemies and cancels groups that haven't spawned yet (Player respawn).
@@ -88,6 +130,9 @@ public class EnemySpawner : MonoBehaviour
             if (e != null)
                 Destroy(e);
         alive.Clear();
+        foreach (SpawnIndicator indicator in indicators.Values)
+            if (indicator != null)
+                indicator.HideNow();
     }
 
     // ---------------- Spawning ----------------
@@ -100,13 +145,54 @@ public class EnemySpawner : MonoBehaviour
             if (pending[i].timeLeft > 0f)
                 continue;
 
-            EnemyGroup group = pending[i].group;
+            PendingGroup due = pending[i];
             pending.RemoveAt(i);
-            SpawnGroup(group);
+            SpawnGroup(due.group, due.area);
         }
+        UpdateIndicators();
     }
 
-    private void SpawnGroup(EnemyGroup group)
+    // One indicator per area, on while any group bound for it is within warningTime of spawning. Overlapping
+    // warnings keep the same one on (no second copy, no gap); it fades out after the last of them spawns.
+    private void UpdateIndicators()
+    {
+        warnedAreas.Clear();
+        foreach (PendingGroup p in pending)
+            if (p.area != null && p.timeLeft <= warningTime)
+                warnedAreas.Add(p.area);
+
+        foreach (BoxCollider area in warnedAreas)
+            if (!indicators.ContainsKey(area))
+                indicators[area] = MakeIndicator(area);
+
+        foreach (KeyValuePair<BoxCollider, SpawnIndicator> pair in indicators)
+            if (pair.Value != null)
+                pair.Value.SetShown(warnedAreas.Contains(pair.Key));
+    }
+
+    private SpawnIndicator MakeIndicator(BoxCollider area)
+    {
+        if (indicatorMaterial == null)
+            indicatorMaterial = Resources.Load<Material>("SpawnIndicator");
+        if (indicatorMaterial == null)
+        {
+            Debug.LogWarning(
+                $"{nameof(EnemySpawner)}: no indicator material (Resources/SpawnIndicator)"
+            );
+            return null;
+        }
+        return SpawnIndicator.Create(
+            area,
+            indicatorMaterial,
+            transform,
+            indicatorStripeSize,
+            indicatorFade,
+            indicatorScroll,
+            indicatorPulse
+        );
+    }
+
+    private void SpawnGroup(EnemyGroup group, BoxCollider area)
     {
         GameObject prefab = GetPrefab(group.type);
         if (prefab == null)
@@ -115,7 +201,6 @@ public class EnemySpawner : MonoBehaviour
             return;
         }
 
-        BoxCollider area = GetArea(group.area);
         if (area == null)
         {
             Debug.LogWarning($"{nameof(EnemySpawner)}: spawn area {group.area} not set");
@@ -127,6 +212,8 @@ public class EnemySpawner : MonoBehaviour
             Vector3 position = FindFreePosition(area);
             alive.Add(Instantiate(prefab, position, FaceCenter(position)));
         }
+        if (group.count > 0)
+            CombatEvents.RaiseEnemiesSpawned(area.bounds.center);
     }
 
     private GameObject GetPrefab(EnemyType type)

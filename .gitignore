@@ -114,3 +114,6 @@ InitTestScene*.unity*
 /[Aa]ssets/[Ss]ceneDependencyCache*
 
 .vscode
+
+# Local backups of trimmed asset packs (never commit)
+/_RemovedAssets/

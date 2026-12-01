@@ -19,6 +19,8 @@ NOTIFY CHANGE:
 - combat level Wave Info: remove enemy formation, add count and delay; Enemy spawn at random position in area
 - leaving a level (Level Complete Screen, Pause Menu exit buttons) goes back to Main Menu instead of Level Select Menu
 - level screens confirm with Space instead of Enter (Fail Screen: retry, Level Complete Screen: back to Main Menu)
+- combat level Bow charge: Player keeps facing the move direction while charging, turns to Camera's forward only when the Arrow fires (Arrow still flies Camera's forward)
+- combat level Enemy spawn: spawn area shows a warning 1.5 sec before its Enemy spawn; Wave start 1.5 sec earlier, so Enemy spawn time is unchanged
 
 
 - UI and Game Flow
@@ -252,12 +254,13 @@ NOTIFY CHANGE:
       
       - When hold down Left Click:
         - Bow charge
-        - Player face camera front horizontally, cannot jump, move slow
+        - Player cannot jump, move slow, keep facing move direction
       - When not hold down Left Click:
         - Bow charge decrease
         - Player movement recover
       - When Bow charge fully and release Left Click
-        - Arrow fire with Player face direction
+        - Arrow fire toward Camera's forward horizontally
+        - Player turn to Camera's forward, hold it for x sec, then face move direction again
         - Arrow fly horizontally, gravity has no effect on Arrow
         - Arrow - 1
 
@@ -273,7 +276,7 @@ NOTIFY CHANGE:
       - hold max 1 Collectible at a time
       - when Spot empty (start of level, picked up, or cleared), wait x second, then spawn 1 Collectible
       - Collectible type is picked randomly by weight
-        - e.g. Arrow 3, Heart 1 => 75% Arrow, 25% Heart
+        - e.g. Arrow 3, Heart 1 => 75% Arrow, 25% Heart (current setting)
         - new type = add one more entry to the list
       - when Player spawn, clear Collectible on Spot and restart timer
 
@@ -299,6 +302,9 @@ NOTIFY CHANGE:
           - count
           - delay after Wave start
       - Enemy spawn at random position in spawn area, not overlapping
+      - Spawn warning:
+        - x sec before an enemy group spawn, its spawn area show a warning indicator
+        - one indicator per spawn area: groups spawn close in time keep the same indicator showing (no gap, no stacking)
       
       - When last Wave cleared, Star Collectible spawn
 
@@ -311,6 +317,8 @@ NOTIFY CHANGE:
 
 - Art TODO
   - All level:
+    - Player character model and animation (done in Combat and Obstacle level, see spec_level_combat.md)
   - Obstacle level:
   - Puzzle level:
   - Combat level:
+    - HUD: HP, Arrow (Fireball) count, Minimap

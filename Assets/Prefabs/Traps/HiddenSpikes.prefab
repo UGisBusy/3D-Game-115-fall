@@ -17,11 +17,19 @@ PrefabInstance:
       value: 0.8
       objectReference: {fileID: 0}
     - target: {fileID: 77835595968398752, guid: 94dd4788dafa12843821da27e8a3310b, type: 3}
-      propertyPath: popEffect.sound
+      propertyPath: popEffect.sounds.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 77835595968398752, guid: 94dd4788dafa12843821da27e8a3310b, type: 3}
+      propertyPath: popEffect.sounds.Array.data[0]
       value: 
       objectReference: {fileID: 8300000, guid: cf5ebdfbd5918084a96a734ebd451d58, type: 3}
     - target: {fileID: 77835595968398752, guid: 94dd4788dafa12843821da27e8a3310b, type: 3}
-      propertyPath: warnEffect.sound
+      propertyPath: warnEffect.sounds.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 77835595968398752, guid: 94dd4788dafa12843821da27e8a3310b, type: 3}
+      propertyPath: warnEffect.sounds.Array.data[0]
       value: 
       objectReference: {fileID: 8300000, guid: 805433eb8c318c64eb89c5b14575cfcc, type: 3}
     - target: {fileID: 1153767108361862968, guid: 94dd4788dafa12843821da27e8a3310b, type: 3}

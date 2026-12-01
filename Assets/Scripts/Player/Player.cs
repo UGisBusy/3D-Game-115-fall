@@ -50,6 +50,9 @@ namespace PlayerSystem
         public bool IsDead => CurrentState == Dead;
         public bool IsInvincible => invincibleTimer > 0f || CurrentState == Dashing;
 
+        // Invincible for a while after being hurt, spawning or a bounce (not the dash's own invincibility).
+        public bool HasInvincibleTime => invincibleTimer > 0f;
+
         private float invincibleTimer;
 
         private void Awake()
@@ -84,7 +87,8 @@ namespace PlayerSystem
                 invincibleTimer -= dt;
 
             stateMachine.Tick(dt);
-            if (Bow != null)
+            // a disabled Bow (e.g. turned off outside the Combat level) can't charge or fire
+            if (Bow != null && Bow.isActiveAndEnabled)
             {
                 PlayerState state = CurrentState;
                 Bow.Tick(dt, state != null && state.AllowsAttack);

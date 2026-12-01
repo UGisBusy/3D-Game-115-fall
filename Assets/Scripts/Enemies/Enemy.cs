@@ -126,7 +126,7 @@ public abstract class Enemy : MonoBehaviour, IDamageable
             return;
 
         Hp = Mathf.Max(0, Hp - hit.Damage);
-        // TODO: hurt flash / sound (Art)
+        // TODO: hurt flash (Art). The fireball's explosion is the hit sound.
         if (Hp == 0)
             Die();
         else if (Visual != null)
@@ -135,7 +135,7 @@ public abstract class Enemy : MonoBehaviour, IDamageable
 
     protected virtual void Die()
     {
-        // TODO: death VFX / sound (Art)
+        CombatEvents.RaiseEnemyDied(transform.TransformPoint(contactOffset)); // middle of the body
         Destroy(gameObject);
     }
 
@@ -158,6 +158,14 @@ public abstract class Enemy : MonoBehaviour, IDamageable
                 return;
             }
         }
+    }
+
+    // For a part of this enemy outside the touch sphere (e.g. a shield in front) that the Player touches:
+    // the same contact hit as touching the body.
+    public void TouchPlayer(Player player)
+    {
+        if (!IsDead && player != null)
+            HitPlayer(player);
     }
 
     // Called every step while touching. An invincible Player (dash, after hurt, after spawn) is not hit,

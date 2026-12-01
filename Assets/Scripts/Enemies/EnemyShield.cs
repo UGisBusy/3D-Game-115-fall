@@ -4,7 +4,8 @@ using UnityEngine;
 /// <summary>
 /// Dashable shield of a ShieldEnemy. A child object in front of the enemy with a solid Collider.
 ///  - Arrow hits it: blocked. This is the closest IDamageable, so the enemy behind it isn't hurt.
-///  - Player walks into it: blocked (keep it on a layer that collides with the Player, e.g. Default).
+///  - Player walks into it: blocked (keep it on a layer that collides with the Player, e.g. Default), and hit
+///    by the enemy's contact damage, as if touching the enemy (the shield keeps the Player out of its reach).
 ///  - Player dashes into it: the shield breaks and bounces the Player back (no damage, ends the dash).
 /// </summary>
 [RequireComponent(typeof(Collider))]
@@ -63,16 +64,18 @@ public class EnemyShield : MonoBehaviour, IDamageable
 
     private static readonly Collider[] buffer = new Collider[4];
     private Collider shieldCollider;
+    private Enemy owner; // the enemy holding the shield
 
     private void Awake()
     {
         shieldCollider = GetComponent<Collider>();
+        owner = GetComponentInParent<Enemy>();
     }
 
     // Arrow hit: absorbed.
     public void TakeHit(HitInfo hit)
     {
-        // TODO: block VFX / sound (Art)
+        CombatEvents.RaiseShieldBlocked(transform.position);
     }
 
     private void FixedUpdate()
@@ -90,13 +93,21 @@ public class EnemyShield : MonoBehaviour, IDamageable
         for (int i = 0; i < count; i++)
         {
             Player player = buffer[i].GetComponentInParent<Player>();
-            if (player != null && player.CurrentState == player.Dashing)
+            if (player == null)
+                continue;
+            if (player.CurrentState == player.Dashing)
             {
                 Vector3 dashDirection = player.Dashing.FlatDirection;
                 BounceBack(player);
                 Break(dashDirection);
                 return;
             }
+
+            // Walking into the shield: it keeps the Player out of the enemy's touch range, so it hits like the
+            // body would (same damage and knockback; skipped while the Player is invincible or the enemy stunned).
+            if (owner != null)
+                owner.TouchPlayer(player);
+            return;
         }
     }
 
@@ -117,7 +128,7 @@ public class EnemyShield : MonoBehaviour, IDamageable
     // direction: where the hit came from going to, e.g. the dash direction.
     public void Break(Vector3 direction)
     {
-        // TODO: break sound (Art)
+        CombatEvents.RaiseShieldBroken(transform.position);
         if (shatter)
             SpawnShards(direction);
 

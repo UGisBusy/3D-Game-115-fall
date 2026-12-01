@@ -64,6 +64,7 @@ namespace PlayerSystem
         private Vector3 carryVelocity; // the moving ground the Player stands on
         private Vector3 lastCarryVelocity; // the carry that went into the last step's velocity
         private bool gravityEnabled = true;
+        private bool frozen; // SetFrozen: holds still, e.g. a dead Player
         private bool jumpRequested;
 
         private readonly List<ContactPoint> contactBuffer = new();
@@ -72,6 +73,9 @@ namespace PlayerSystem
         // --- Read-only state ---
         public bool IsGrounded { get; private set; }
         public Vector3 Velocity => rb.linearVelocity;
+
+        // Velocity relative to the moving ground the Player stands on (zero while just riding a platform).
+        public Vector3 OwnVelocity => rb.linearVelocity - lastCarryVelocity;
         public bool CanJump => IsGrounded && !IsJumpBlocked;
 
         public float SpeedMultiplier
@@ -164,12 +168,22 @@ namespace PlayerSystem
             rb.linearVelocity = Vector3.zero;
         }
 
+        // Frozen: holds still where it is (no gravity, no moving platform carry, no impulses) until
+        // unfrozen or reset. Used by the level managers so a dead Player stops falling.
+        public void SetFrozen(bool frozen)
+        {
+            this.frozen = frozen;
+            if (frozen)
+                Stop();
+        }
+
         // Full reset for spawn.
         public void ResetMotor()
         {
             Stop();
             modifiers.Clear();
             gravityEnabled = true;
+            frozen = false;
         }
 
         public void Teleport(Vector3 position, Quaternion rotation)
@@ -186,6 +200,14 @@ namespace PlayerSystem
         {
             float dt = Time.fixedDeltaTime;
             IsGrounded = CheckGround();
+
+            if (frozen)
+            {
+                carryVelocity = Vector3.zero; // a platform under it doesn't take it along
+                rb.linearVelocity = Vector3.zero;
+                blockingNormals.Clear();
+                return;
+            }
 
             // Fade knockback / impulses toward zero.
             externalVelocity = Vector3.Lerp(externalVelocity, Vector3.zero, externalDamping * dt);

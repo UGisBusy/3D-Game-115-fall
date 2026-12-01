@@ -1661,12 +1661,12 @@ MonoBehaviour:
   peekDepth: 0.9
   warnEffect:
     particles: {fileID: 0}
-    sound: {fileID: 0}
+    sounds: []
     volume: 0.8
     playWhilePaused: 0
   popEffect:
     particles: {fileID: 0}
-    sound: {fileID: 0}
+    sounds: []
     volume: 0.8
     playWhilePaused: 0
 --- !u!1 &1274692979740563167

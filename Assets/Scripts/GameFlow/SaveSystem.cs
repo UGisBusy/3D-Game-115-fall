@@ -33,6 +33,9 @@ public static class SaveSystem
         public int[] obstacleWalls = new int[0];
         public Vector3[] obstacleBoxes = new Vector3[0];
 
+        // Obstacle level: DayNightCycle's time, so the sky is the same after Load (0 = full day)
+        public float obstacleSkyTime;
+
         public int Get(LevelId level) =>
             level == LevelId.Obstacle ? obstacleCheckpoint : combatCheckpoint;
 

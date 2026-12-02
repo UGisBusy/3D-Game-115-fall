@@ -22,12 +22,13 @@ namespace ObstacleLevel
     ///   Complete --ExitRequested-->     Exit      Space or Back To Menu Button
     /// Pause / Fail Save Button: LevelEvents.SaveRequested (no state change). Saves the active Checkpoint,
     /// the collected Crystals, the broken Breakable Walls and where the boxes are (a box left on a Pressure Plate
-    /// keeps its Gate open); Load (SequenceManager.FromSave) restores them.
+    /// keeps its Gate open) and the time of day; Load (SequenceManager.FromSave) restores them.
     /// Pause, Fail and Complete show their screen (LevelUIManager), freeze time and sound, and turn the
     /// Player's input off, which also shows the cursor (PlayerInputReader -> CursorControl).
     /// Exit raises LevelEvents.Exited: SequenceManager goes back to the Main Menu.
     /// Owns the Crystal count: the Star stays hidden until every Crystal is collected.
-    /// When it appears, the sky changes to starSky, so the Player knows from anywhere in the level.
+    /// When it appears, the sky changes to starSky, so the Player knows from anywhere in the level,
+    /// and stays that way: the day and night cycle stops.
     /// Respawning is owned by SpawnManager.
     /// Where the Player starts:
     ///  - Launched from the Menu: SequenceManager calls StartLevel(x) (ILevelManager): checkpoints[x], 0 = level start.
@@ -85,6 +86,10 @@ namespace ObstacleLevel
         [Tooltip("Plays on the Star when it appears.")]
         [SerializeField]
         private Effect starAppearedEffect;
+
+        [Tooltip("The day and night cycle on the sun. It stops when the Star appears.")]
+        [SerializeField]
+        private DayNightCycle dayNightCycle;
 
         [Header("Debug")]
         [SerializeField]
@@ -312,6 +317,7 @@ namespace ObstacleLevel
         private void RevealStar()
         {
             star.SetActive(true);
+            dayNightCycle.enabled = false; // back to day lighting, under the sunset sky from now on
             RenderSettings.skybox = starSky;
             DynamicGI.UpdateEnvironment(); // the light the sky gives the level changes with it
             starAppearedEffect.Play(star.transform.position);
@@ -482,6 +488,7 @@ namespace ObstacleLevel
             save.obstacleCrystals = DestroyedIndices(crystals);
             save.obstacleWalls = DestroyedIndices(breakableWalls);
             save.obstacleBoxes = System.Array.ConvertAll(boxes, box => box.SavedPosition);
+            save.obstacleSkyTime = dayNightCycle.CycleTime;
             SaveSystem.Save(profile, save);
             Debug.Log(
                 $"Saved obstacle level at checkpoint {activeCheckpoint} (profile {profile + 1})"
@@ -501,12 +508,13 @@ namespace ObstacleLevel
             return destroyed.ToArray();
         }
 
-        // Load: before the level starts, the saved Crystals and Walls are removed and the boxes moved.
+        // Load: before the level starts, the saved Crystals and Walls are removed, the boxes moved and the sky set.
         private void LoadProgress()
         {
             SaveSystem.Profile save = SaveSystem.Load(SaveSystem.SelectedProfile);
             crystalCollected = DestroyAt(crystals, save.obstacleCrystals);
             DestroyAt(breakableWalls, save.obstacleWalls);
+            dayNightCycle.CycleTime = save.obstacleSkyTime;
 
             // a save from before the level changed may have fewer boxes
             for (int i = 0; i < Mathf.Min(boxes.Length, save.obstacleBoxes.Length); i++)

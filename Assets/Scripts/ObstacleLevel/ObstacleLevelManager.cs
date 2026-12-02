@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using EffectSystem;
 using LevelSystem;
 using PlayerSystem;
@@ -19,7 +20,9 @@ namespace ObstacleLevel
     ///   Fail     --RetryRequested-->    Play      Space or Retry Button: respawn at the active Checkpoint
     ///   Fail     --ExitRequested-->     Exit      Back To Menu Button
     ///   Complete --ExitRequested-->     Exit      Space or Back To Menu Button
-    /// Pause / Fail Save Button: LevelEvents.SaveRequested (no state change).
+    /// Pause / Fail Save Button: LevelEvents.SaveRequested (no state change). Saves the active Checkpoint,
+    /// the collected Crystals, the broken Breakable Walls and where the boxes are (a box left on a Pressure Plate
+    /// keeps its Gate open); Load (SequenceManager.FromSave) restores them.
     /// Pause, Fail and Complete show their screen (LevelUIManager), freeze time and sound, and turn the
     /// Player's input off, which also shows the cursor (PlayerInputReader -> CursorControl).
     /// Exit raises LevelEvents.Exited: SequenceManager goes back to the Main Menu.
@@ -28,6 +31,7 @@ namespace ObstacleLevel
     /// Respawning is owned by SpawnManager.
     /// Where the Player starts:
     ///  - Launched from the Menu: SequenceManager calls StartLevel(x) (ILevelManager): checkpoints[x], 0 = level start.
+    ///  - Load gives the saved Checkpoint.
     ///  - Scene played directly in the editor: testCheckpoint (empty = checkpoints[0]).
     /// </summary>
     public class ObstacleLevelManager : MonoBehaviour, ILevelManager
@@ -49,6 +53,24 @@ namespace ObstacleLevel
 
         [SerializeField]
         private Checkpoint[] checkpoints = new Checkpoint[0];
+
+        [Tooltip(
+            "Every Crystal in the level. The save keeps which ones are collected by their index here."
+        )]
+        [SerializeField]
+        private Collectible[] crystals = new Collectible[0];
+
+        [Tooltip(
+            "Every Breakable Wall in the level. The save keeps which ones are broken by their index here."
+        )]
+        [SerializeField]
+        private BreakableWall[] breakableWalls = new BreakableWall[0];
+
+        [Tooltip(
+            "Every Crate and Boulder in the level. The save keeps their positions in this order."
+        )]
+        [SerializeField]
+        private PushableBox[] boxes = new PushableBox[0];
 
         [Tooltip("The Star in the scene. Hidden until every Crystal is collected.")]
         [SerializeField]
@@ -74,7 +96,6 @@ namespace ObstacleLevel
         private Checkpoint spawnCheckpoint; // where this run starts
         private int activeCheckpoint; // checkpoints index of the active Checkpoint, -1 = not in the list
 
-        private int crystalTotal;
         private int crystalCollected;
 
         private float fadeTime;
@@ -107,14 +128,24 @@ namespace ObstacleLevel
                     "Obstacle Level Manager has no Checkpoints"
                 );
 
-            for (int i = 0; i < checkpoints.Length; i++)
-                if (checkpoints[i] == null)
-                    throw new System.NullReferenceException(
-                        $"Obstacle Level Manager has no Checkpoint at element {i}"
-                    );
+            CheckFilled(checkpoints, "Checkpoint");
+            CheckFilled(crystals, "Crystal");
+            CheckFilled(breakableWalls, "Breakable Wall");
+            CheckFilled(boxes, "Box");
 
             BuildStateMachine();
             SequenceManager.RegisterLevelManager(this);
+        }
+
+        // Save and Load go by the lists' indices, so every element must be set.
+        private static void CheckFilled<T>(T[] list, string name)
+            where T : Object
+        {
+            for (int i = 0; i < list.Length; i++)
+                if (list[i] == null)
+                    throw new System.NullReferenceException(
+                        $"Obstacle Level Manager has no {name} at element {i}"
+                    );
         }
 
         private void OnEnable()
@@ -200,7 +231,13 @@ namespace ObstacleLevel
         // ------------- StartLevel -------------
 
         // Called by SequenceManager once the scene has loaded (spec: Start State). checkpoint = checkpoints index.
-        public void StartLevel(int checkpoint) => StartAt(GetCheckpoint(checkpoint));
+        public void StartLevel(int checkpoint)
+        {
+            if (SequenceManager.FromSave)
+                LoadProgress();
+
+            StartAt(GetCheckpoint(checkpoint));
+        }
 
         private void StartAt(Checkpoint checkpoint)
         {
@@ -231,10 +268,8 @@ namespace ObstacleLevel
             spawnManager.SetActiveCheckpoint(spawnCheckpoint);
             spawnManager.SpawnPlayer();
 
-            crystalTotal = CountCrystals();
-            crystalCollected = 0;
             star.SetActive(false);
-            ObstacleLevelEvents.RaiseCrystalCountChanged(crystalCollected, crystalTotal);
+            UpdateCrystals(); // Load may have collected some already
         }
 
         // ---------------- Play ----------------
@@ -256,30 +291,18 @@ namespace ObstacleLevel
         // (the death Effect has Play While Paused on, in LevelEffects, so it finishes over it when skipped).
         private void OnPlayerDied() => LevelTransitions.RaiseFailed();
 
-        // Counts the Crystals placed in the level. Runs at the start, before any is collected.
-        private static int CountCrystals()
-        {
-            int count = 0;
-
-            foreach (
-                Collectible collectible in FindObjectsByType<Collectible>(FindObjectsSortMode.None)
-            )
-            {
-                if (collectible.Type == CollectibleType.Crystal)
-                {
-                    count++;
-                }
-            }
-
-            return count;
-        }
-
         private void CollectCrystal()
         {
             crystalCollected++;
-            ObstacleLevelEvents.RaiseCrystalCountChanged(crystalCollected, crystalTotal);
+            UpdateCrystals();
+        }
 
-            if (crystalCollected == crystalTotal) // all Crystals collected
+        // Shows the count; once every Crystal is collected, the Star appears.
+        private void UpdateCrystals()
+        {
+            ObstacleLevelEvents.RaiseCrystalCountChanged(crystalCollected, crystals.Length);
+
+            if (crystalCollected == crystals.Length)
             {
                 RevealStar();
             }
@@ -450,10 +473,63 @@ namespace ObstacleLevel
         // ---------------- Save ----------------
 
         // Save Button on Pause / Fail Screen. Checkpoint = the active Checkpoint's number in checkpoints.
+        // A collected Crystal and a broken Wall destroy themselves, so they are the empty elements of their lists.
         private void OnSaveRequested()
         {
-            // TODO: overwrite the Save File with checkpoint activeCheckpoint for the Obstacle level.
-            Debug.Log($"Save obstacle level at checkpoint {activeCheckpoint}");
+            int profile = SaveSystem.SelectedProfile;
+            SaveSystem.Profile save = SaveSystem.Load(profile);
+            save.obstacleCheckpoint = activeCheckpoint;
+            save.obstacleCrystals = DestroyedIndices(crystals);
+            save.obstacleWalls = DestroyedIndices(breakableWalls);
+            save.obstacleBoxes = System.Array.ConvertAll(boxes, box => box.SavedPosition);
+            SaveSystem.Save(profile, save);
+            Debug.Log(
+                $"Saved obstacle level at checkpoint {activeCheckpoint} (profile {profile + 1})"
+            );
+        }
+
+        // Indices of the elements already destroyed.
+        private static int[] DestroyedIndices<T>(T[] list)
+            where T : Object
+        {
+            List<int> destroyed = new();
+
+            for (int i = 0; i < list.Length; i++)
+                if (list[i] == null)
+                    destroyed.Add(i);
+
+            return destroyed.ToArray();
+        }
+
+        // Load: before the level starts, the saved Crystals and Walls are removed and the boxes moved.
+        private void LoadProgress()
+        {
+            SaveSystem.Profile save = SaveSystem.Load(SaveSystem.SelectedProfile);
+            crystalCollected = DestroyAt(crystals, save.obstacleCrystals);
+            DestroyAt(breakableWalls, save.obstacleWalls);
+
+            // a save from before the level changed may have fewer boxes
+            for (int i = 0; i < Mathf.Min(boxes.Length, save.obstacleBoxes.Length); i++)
+                boxes[i].SavedPosition = save.obstacleBoxes[i];
+        }
+
+        // Destroys the elements at these indices; returns how many. An index that is not in the list (a save
+        // from before the level changed) is skipped.
+        private static int DestroyAt<T>(T[] list, int[] indices)
+            where T : Component
+        {
+            int count = 0;
+
+            foreach (int i in indices)
+            {
+                if (i >= 0 && i < list.Length)
+                {
+                    Destroy(list[i].gameObject);
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         // ---------------- Exit ----------------

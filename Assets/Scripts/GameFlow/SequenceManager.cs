@@ -12,9 +12,6 @@ public class SequenceManager : MonoBehaviour
     [SerializeField]
     string currentStateName = "None";
 
-    [SerializeField]
-    int resumeCheckpoint; // TODO: read from Save File for the Obstacle level; the Combat level reads SaveSystem
-
     static SequenceManager instance;
 
     // Menu scene's MenuUIManager registers itself here, null while Menu scene is not loaded.
@@ -79,6 +76,9 @@ public class SequenceManager : MonoBehaviour
     // false when a level scene is played directly in the editor; the Level Manager then starts itself
     public static bool IsRunning => instance != null;
 
+    // true when the level was started with Load: it restores the rest of its save (e.g. the Obstacle level's Crystals)
+    public static bool FromSave { get; private set; }
+
     public static void RegisterLevelManager(ILevelManager manager) => levelManager = manager;
 
     public static void UnregisterLevelManager(ILevelManager manager)
@@ -103,17 +103,12 @@ public class SequenceManager : MonoBehaviour
     private void OnLevelStartRequested(LevelId level, bool fromCheckpoint)
     {
         selectedLevel = level;
+        FromSave = fromCheckpoint;
         selectedCheckpoint = fromCheckpoint ? ResumeCheckpoint(level) : 0;
     }
 
-    // Where Load (Start From Checkpoint) starts: the selected profile's save for the Combat level.
-    // The Obstacle level isn't on the Save System yet and still uses Resume Checkpoint.
-    private int ResumeCheckpoint(LevelId level)
-    {
-        if (level != LevelId.Combat)
-            return resumeCheckpoint;
-        return Mathf.Max(0, SaveSystem.GetCheckpoint(level)); // nothing saved: from the start
-    }
+    // Where Load (Start From Checkpoint) starts: the selected profile's save for the level (nothing saved: from the start).
+    private int ResumeCheckpoint(LevelId level) => Mathf.Max(0, SaveSystem.GetCheckpoint(level));
 
     private void SetStates()
     {

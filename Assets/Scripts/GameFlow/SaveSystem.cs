@@ -7,13 +7,14 @@ using UnityEngine;
 ///
 /// A level's progress is its checkpoint number, as Level Managers use it in StartLevel(checkpoint):
 /// Obstacle level: index in its Checkpoints list; Combat level: the Wave (0-based). -1 = nothing saved.
+/// The Obstacle level also saves which Crystals are collected, which Breakable Walls are broken, and where the boxes are.
 ///
 /// Used by:
 ///  - CombatLevelManager: the Save button (Pause / Fail screen) saves the Wave in progress.
-///  - SequenceManager: Level Select's Load starts the Combat level at the saved Wave.
-///  - MenuUIManager: the Combat Load button is greyed out when the selected profile has no Combat save.
+///  - ObstacleLevelManager: the Save button saves the active Checkpoint, Crystals, Breakable Walls and boxes; Load restores them.
+///  - SequenceManager: Level Select's Load starts a level at the saved wave or checkpoint.
+///  - MenuUIManager: a level's Load button is greyed out when the selected profile has no save for it.
 ///  - UISystem.SaveLoadMenu: the profile cards (select, reset, progress).
-/// The Obstacle level isn't on it yet (its Save button only logs; its Load uses SequenceManager's Resume Checkpoint).
 /// </summary>
 public static class SaveSystem
 {
@@ -25,6 +26,12 @@ public static class SaveSystem
     {
         public int obstacleCheckpoint = -1;
         public int combatCheckpoint = -1;
+
+        // Obstacle level: indices in ObstacleLevelManager's Crystals / Breakable Walls lists,
+        // and the position of each box in its Boxes list
+        public int[] obstacleCrystals = new int[0];
+        public int[] obstacleWalls = new int[0];
+        public Vector3[] obstacleBoxes = new Vector3[0];
 
         public int Get(LevelId level) =>
             level == LevelId.Obstacle ? obstacleCheckpoint : combatCheckpoint;
@@ -81,7 +88,7 @@ public static class SaveSystem
             File.Delete(path);
     }
 
-    // ---------- for the levels (not used yet) ----------
+    // ---------- for the levels ----------
 
     public static void SaveCheckpoint(LevelId level, int checkpoint)
     {

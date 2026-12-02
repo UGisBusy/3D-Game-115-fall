@@ -15,6 +15,7 @@ namespace ObstacleLevel
     ///   Its start is taken     -> it waits out of sight until the start is free, so it never respawns inside a box or the Player
     ///   Its start              -> a marker on the floor shows it, once the box is moved away
     ///   Player respawns        -> nothing happens, a box stays wherever it is
+    ///   Save / Load            -> SavedPosition, so a box left on a Pressure Plate keeps its Gate open after Load
     /// Each type decides how the Player moves it, in OnPushed and Step.
     /// </summary>
     [RequireComponent(typeof(Rigidbody), typeof(BoxCollider))]
@@ -76,6 +77,26 @@ namespace ObstacleLevel
 
         // Where it started and where it respawns.
         protected Vector3 StartPosition => startPosition;
+
+        // Where it is, for Save. A broken box waiting out of sight is saved at its start, where it respawns.
+        // Load sets the Rigidbody too: with interpolation, a Transform set outside physics is moved back.
+        public Vector3 SavedPosition
+        {
+            get
+            {
+                if (waitingForSpace)
+                {
+                    return startPosition;
+                }
+
+                return rb.position;
+            }
+            set
+            {
+                rb.position = value;
+                transform.position = value;
+            }
+        }
 
         private void Awake()
         {

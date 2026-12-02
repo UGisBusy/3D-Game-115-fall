@@ -45756,7 +45756,7 @@ MonoBehaviour:
   star: {fileID: 1797983363}
   starSky: {fileID: 2100000, guid: 6e00f8b39315691449f256740a5cb862, type: 2}
   starAppearedEffect:
-    particles: {fileID: 1978689737715041617, guid: afa54037ffe627545886e2741abb365d, type: 3}
+    particles: {fileID: 5784034865123653100, guid: 53c6d4efd8fc4a61aaa8de59196de957, type: 3}
     sounds:
     - {fileID: 8300000, guid: c7a91cbf3d86a704aaaf96049ea7fca5, type: 3}
     volume: 0.8

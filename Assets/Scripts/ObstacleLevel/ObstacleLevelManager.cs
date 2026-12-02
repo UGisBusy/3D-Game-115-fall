@@ -83,7 +83,9 @@ namespace ObstacleLevel
         [SerializeField]
         private Material starSky;
 
-        [Tooltip("Plays on the Star when it appears.")]
+        [Tooltip(
+            "Plays on the Star when it appears. Its fireworks loop, so they still show when the Player gets there."
+        )]
         [SerializeField]
         private Effect starAppearedEffect;
 

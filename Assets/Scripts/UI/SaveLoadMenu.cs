@@ -147,11 +147,15 @@ namespace UISystem
 
         private string Describe(SaveSystem.Profile p)
         {
-            // checkpoint 0 is where the Obstacle level starts
+            // checkpoint 0 is where the Obstacle level starts. Icons, so the Crystals fit on the same line:
+            // the TMP Sprite Asset Resources/Sprite Assets/ProfileIcons.
             string obstacle =
                 p.obstacleCheckpoint < 0 ? "not started"
                 : p.obstacleCheckpoint == 0 ? "Start"
-                : $"Checkpoint {p.obstacleCheckpoint}";
+                : $"<sprite=\"ProfileIcons\" name=\"Checkpoint\"> {p.obstacleCheckpoint}";
+            if (p.obstacleCheckpoint >= 0)
+                obstacle +=
+                    $"   <sprite=\"ProfileIcons\" name=\"Crystal\"> {p.obstacleCrystals.Length}";
             string combat =
                 p.combatCheckpoint < 0 ? "not started" : $"wave {p.combatCheckpoint + 1}";
             return $"Obstacle Level: {obstacle}\nCombat Level: {combat}";

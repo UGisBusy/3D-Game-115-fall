@@ -9,7 +9,7 @@ namespace ObstacleLevel
     ///   Disabled     -> back to day (ObstacleLevelManager does this when the Star appears and the sky turns to sunset)
     /// The level's sky must use the Skybox/Blend Cubemaps shader (DayNightSky material). Its global _Blend is the time of day.
     /// Put it on the level's Directional Light (the sun). The game paused stops the time of day too.
-    /// Save / Load -> CycleTime, so a loaded game goes on under the same sky.
+    /// Save / Load -> CycleTime, so a loaded game still under the same sky.
     /// </summary>
     [RequireComponent(typeof(Light))]
     public class DayNightCycle : MonoBehaviour
@@ -38,6 +38,8 @@ namespace ObstacleLevel
 
         // Seconds since the cycle started at full day.
         public float CycleTime { get; set; }
+
+        public float ChangeTime => changeTime;
 
         private void Awake()
         {

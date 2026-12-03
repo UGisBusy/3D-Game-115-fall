@@ -26,6 +26,7 @@ public class SequenceManager : MonoBehaviour
     State mainMenuState,
         levelSelectState,
         saveLoadState,
+        settingsState,
         gameState,
         exitState;
 
@@ -115,11 +116,13 @@ public class SequenceManager : MonoBehaviour
         mainMenuState = new State("Main Menu", EnterMainMenu, ExitMenus);
         levelSelectState = new State("Level Select", EnterLevelSelect, ExitMenus);
         saveLoadState = new State("Save Load", EnterSaveLoad, ExitMenus);
+        settingsState = new State("Settings", EnterSettings, ExitMenus);
         gameState = new State("Game", EnterGame, ExitGame);
         exitState = new State("Exit", enter: ExitApp);
 
         mainMenuState.AddLink(new Link(levelSelectState, MenuEvents.PlayRequestedWrapper));
         mainMenuState.AddLink(new Link(saveLoadState, MenuEvents.LoadRequestedWrapper));
+        mainMenuState.AddLink(new Link(settingsState, MenuEvents.SettingsRequestedWrapper));
         mainMenuState.AddLink(new Link(exitState, MenuEvents.ExitRequestedWrapper));
         mainMenuState.AddLink(new Link(exitState, MenuEvents.BackRequestedWrapper));
 
@@ -127,6 +130,8 @@ public class SequenceManager : MonoBehaviour
         levelSelectState.AddLink(new Link(mainMenuState, MenuEvents.BackRequestedWrapper));
 
         saveLoadState.AddLink(new Link(mainMenuState, MenuEvents.BackRequestedWrapper));
+
+        settingsState.AddLink(new Link(mainMenuState, MenuEvents.BackRequestedWrapper));
     }
 
     private void ExitMenus()
@@ -152,6 +157,13 @@ public class SequenceManager : MonoBehaviour
     private void EnterSaveLoad()
     {
         menuUI.ShowSaveLoad();
+        backAction.action.Enable();
+        CursorControl.SetLocked(false);
+    }
+
+    private void EnterSettings()
+    {
+        menuUI.ShowSettings();
         backAction.action.Enable();
         CursorControl.SetLocked(false);
     }

@@ -64,9 +64,17 @@ namespace PlayerSystem
             BuildStateMachine();
         }
 
-        private void OnEnable() => LevelEvents.Collected += OnCollected;
+        private void OnEnable()
+        {
+            LevelEvents.Collected += OnCollected;
+            LevelEvents.QuickRespawnRequested += Kill; // dies at once, then respawns like any death
+        }
 
-        private void OnDisable() => LevelEvents.Collected -= OnCollected;
+        private void OnDisable()
+        {
+            LevelEvents.Collected -= OnCollected;
+            LevelEvents.QuickRespawnRequested -= Kill;
+        }
 
         private void OnCollected(Collectible collectible)
         {

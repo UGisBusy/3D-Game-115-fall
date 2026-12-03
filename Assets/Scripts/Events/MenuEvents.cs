@@ -8,7 +8,7 @@ public enum LevelId
 }
 
 /// <summary>
-/// Global menu events (Main Menu, Level Select Menu, Save Load Menu).
+/// Global menu events (Main Menu, Level Select Menu, Save Load Menu, Settings Menu).
 /// MenuUIManager raises them from button clicks; SequenceManager listens (mostly through Links).
 /// Static so the persistent SequenceManager never needs a ref to the per-scene MenuUIManager.
 /// Subscribe in OnEnable and unsubscribe in OnDisable.
@@ -21,6 +21,7 @@ public static class MenuEvents
     // ---------- Main Menu ----------
     public static event Action PlayRequested;
     public static event Action LoadRequested;
+    public static event Action SettingsRequested;
     public static event Action ExitRequested;
 
     // ---------- Level Select Menu ----------
@@ -46,6 +47,13 @@ public static class MenuEvents
         {
             Subscribe = h => LoadRequested += h,
             Unsubscribe = h => LoadRequested -= h,
+        };
+
+    public static EventWrapper SettingsRequestedWrapper { get; } =
+        new EventWrapper
+        {
+            Subscribe = h => SettingsRequested += h,
+            Unsubscribe = h => SettingsRequested -= h,
         };
 
     public static EventWrapper ExitRequestedWrapper { get; } =
@@ -74,6 +82,8 @@ public static class MenuEvents
 
     public static void RaiseLoadRequested() => LoadRequested?.Invoke();
 
+    public static void RaiseSettingsRequested() => SettingsRequested?.Invoke();
+
     public static void RaiseExitRequested() => ExitRequested?.Invoke();
 
     public static void RaiseBackRequested() => BackRequested?.Invoke();
@@ -94,6 +104,7 @@ public static class MenuEvents
     {
         PlayRequested = null;
         LoadRequested = null;
+        SettingsRequested = null;
         ExitRequested = null;
         BackRequested = null;
         LevelStartRequested = null;

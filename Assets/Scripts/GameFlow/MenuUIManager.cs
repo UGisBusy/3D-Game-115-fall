@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Helper for Sequence Managers.
-/// Control the all UI elements in Menu Scene (Main Menu, Save Load Menu, and Level Select Menu).
+/// Control the all UI elements in Menu Scene (Main Menu, Save Load Menu, Level Select Menu, and Settings Menu).
 /// </summary>
 public class MenuUIManager : MonoBehaviour
 {
@@ -16,6 +16,9 @@ public class MenuUIManager : MonoBehaviour
 
     [SerializeField]
     private Button LoadButton;
+
+    [SerializeField]
+    private Button SettingsButton;
 
     [SerializeField]
     private Button ExitButton;
@@ -48,6 +51,13 @@ public class MenuUIManager : MonoBehaviour
 
     // TODO: Save Load UI
 
+    [Header("Settings Menu")]
+    [SerializeField]
+    private GameObject SettingsPanel;
+
+    [SerializeField]
+    private Button SettingsBackButton;
+
     private void Awake()
     {
         // Main Menu UI elements checks
@@ -59,6 +69,9 @@ public class MenuUIManager : MonoBehaviour
 
         if (LoadButton == null)
             throw new System.NullReferenceException("Menu UI Manager has no Load Button");
+
+        if (SettingsButton == null)
+            throw new System.NullReferenceException("Menu UI Manager has no Settings Button");
 
         if (ExitButton == null)
             throw new System.NullReferenceException("Menu UI Manager has no Exit Button");
@@ -93,6 +106,13 @@ public class MenuUIManager : MonoBehaviour
         if (SaveLoadBackButton == null)
             throw new System.NullReferenceException("Menu UI Manager has no Save Load Back Button");
 
+        // Settings Menu UI elements checks
+        if (SettingsPanel == null)
+            throw new System.NullReferenceException("Menu UI Manager has no Settings Panel");
+
+        if (SettingsBackButton == null)
+            throw new System.NullReferenceException("Menu UI Manager has no Settings Back Button");
+
         BindButtons();
 
         // SequenceManager outlives this scene, so it can't hold a serialized ref to us
@@ -110,6 +130,7 @@ public class MenuUIManager : MonoBehaviour
         // Main Menu
         PlayButton.onClick.AddListener(MenuEvents.RaisePlayRequested);
         LoadButton.onClick.AddListener(MenuEvents.RaiseLoadRequested);
+        SettingsButton.onClick.AddListener(MenuEvents.RaiseSettingsRequested);
         ExitButton.onClick.AddListener(MenuEvents.RaiseExitRequested);
 
         // Level Select Menu
@@ -121,6 +142,9 @@ public class MenuUIManager : MonoBehaviour
 
         // Save Load Menu
         SaveLoadBackButton.onClick.AddListener(MenuEvents.RaiseBackRequested);
+
+        // Settings Menu
+        SettingsBackButton.onClick.AddListener(MenuEvents.RaiseBackRequested);
     }
 
     private void OnObstacleStartClicked() =>
@@ -147,6 +171,8 @@ public class MenuUIManager : MonoBehaviour
 
     public void ShowSaveLoad() => ShowOnly(SaveLoadPanel);
 
+    public void ShowSettings() => ShowOnly(SettingsPanel);
+
     public void HideAll() => ShowOnly(null);
 
     private void ShowOnly(GameObject panel)
@@ -154,6 +180,7 @@ public class MenuUIManager : MonoBehaviour
         SetActive(MainMenuPanel, MainMenuPanel == panel);
         SetActive(LevelSelectPanel, LevelSelectPanel == panel);
         SetActive(SaveLoadPanel, SaveLoadPanel == panel);
+        SetActive(SettingsPanel, SettingsPanel == panel);
     }
 
     private static void SetActive(GameObject panel, bool active)

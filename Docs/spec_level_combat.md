@@ -102,10 +102,16 @@ Wave announcements (`WaveAnnouncer`): a big text pops up in the upper middle of 
 - a Wave is cleared: "Wave Clear!" with the ding; after the last Wave: "All Waves Clear!".
 
 
+## HUD
+`UI/Canvas` and `MinimapCamera` started as copies of the Obstacle level's HUD, so both levels look the same; edit them in the scene.
+
+| Element | Shows | Updated from |
+|-|-|-|
+| Hearts (top left) | One heart per HP point; lost HP is faded | `PlayerEvents.HpChanged` |
+| Fireball panel (top left) | `left / max` and one fireball icon per Fireball the Bow holds: full color while loaded, dimmed once fired | `PlayerEvents.ArrowsChanged` (`FireballPanel`) |
+| Minimap (top right) | The Obstacle level's radar, but still: it always shows the whole arena (**Follow Player** off: the map shows what `MinimapCamera` sees where it is placed, over the arena's center with Size 17.4; move it or change its Size to reframe), and the Player's arrow moves on it. Only the arena's Floor, Walls and 4 Pillars are drawn, as flat colors, sand floor and light stone walls and pillars (**Map Models**, drawn only by the map camera; **Find Level** is off), no props. Icons: enemies, Fireball Charge pickups (lightning), Heart pickups, the Star | `Minimap`, `MinimapIcon` on `EnemyBase`, `CollectibleFireballCharge`, `CollectibleHeart` and `CombatStar` (a variant of `CollectibleStar`, the Combat Level Manager's Star) |
+| Dash ring + RMB (bottom left) | Empties when the Player dashes and refills over the cooldown | `DashAbility.CooldownRemaining` |
+
 ## TODO - Combat Level
 - UI:
-  - HUD (not in the scene yet):
-    - Minimap
-    - Hp
-    - Fireball charge
-    - Timer?
+  - Timer?

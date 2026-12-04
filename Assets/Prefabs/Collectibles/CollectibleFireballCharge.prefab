@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 4540122494664442609}
   - component: {fileID: 1160044276915920074}
   - component: {fileID: 1798717083468362189}
+  - component: {fileID: 2281531775722079902}
   m_Layer: 0
   m_Name: CollectibleFireballCharge
   m_TagString: Untagged
@@ -69,6 +70,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Collectible
   type: 0
   amount: 2
+--- !u!114 &2281531775722079902
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 10261011148680234}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84c6a96fd5abf9d46982b163105ebd4e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UISystem.MinimapIcon
+  sprite: {fileID: 21300000, guid: f8113cea83030024e8cc9af018e9550b, type: 3}
+  color: {r: 1, g: 1, b: 1, a: 1}
+  size: {x: 20, y: 20}
+  turnWithObject: 0
+  keepOnEdge: 0
+  sonar: 0
 --- !u!1 &1242192044887938036
 GameObject:
   m_ObjectHideFlags: 0

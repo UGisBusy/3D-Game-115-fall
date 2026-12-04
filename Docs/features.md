@@ -321,4 +321,4 @@ NOTIFY CHANGE:
   - Obstacle level:
   - Puzzle level:
   - Combat level:
-    - HUD: HP, Arrow (Fireball) count, Minimap
+    - HUD: HP, Arrow (Fireball) count, Minimap (done, see spec_level_combat.md)

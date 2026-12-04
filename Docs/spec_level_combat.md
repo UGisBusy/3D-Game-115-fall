@@ -24,9 +24,13 @@ Retry (Fail screen):
 - The Wave the Player died in starts again after 3 s. Waves already cleared stay cleared.
 
 Checkpoint = Wave number:
-- Start from Checkpoint starts at that Wave (`StartLevel(wave)`). Played directly in the editor: **Test Checkpoint**.
-- Save button (Pause / Fail screen): saves the Wave in progress into the selected profile (`SaveSystem`, 3 profiles chosen in the Main Menu's Load page).
-- Level Select's Load starts at the saved Wave; it is greyed out when the selected profile has no Combat save.
+- Start from Checkpoint starts at that Wave (`StartLevel(wave, time)`). Played directly in the editor: **Test Checkpoint**.
+- Save button (Pause / Fail screen): saves the Wave in progress and the level timer into the selected profile (`SaveSystem`, 3 profiles chosen in the Main Menu's Load page).
+- Level Select's Load starts at the saved Wave and time; it is greyed out when the selected profile has no Combat save.
+
+Level timer (the HUD's **Timer** label, top middle, set as `LevelUIManager`'s **Timer Text**):
+- Runs only in Play, so it stops while paused, dying / dead and completing / complete. Retry keeps it running.
+- Starts at 0 from Start, and at the saved time on Load.
 
 
 ## Enemy
@@ -110,8 +114,5 @@ Wave announcements (`WaveAnnouncer`): a big text pops up in the upper middle of 
 | Hearts (top left) | One heart per HP point; lost HP is faded | `PlayerEvents.HpChanged` |
 | Fireball panel (top left) | `left / max` and one fireball icon per Fireball the Bow holds: full color while loaded, dimmed once fired | `PlayerEvents.ArrowsChanged` (`FireballPanel`) |
 | Minimap (top right) | The Obstacle level's radar, but still: it always shows the whole arena (**Follow Player** off: the map shows what `MinimapCamera` sees where it is placed, over the arena's center with Size 17.4; move it or change its Size to reframe), and the Player's arrow moves on it. Only the arena's Floor, Walls and 4 Pillars are drawn, as flat colors, sand floor and light stone walls and pillars (**Map Models**, drawn only by the map camera; **Find Level** is off), no props. Icons: enemies, Fireball Charge pickups (lightning), Heart pickups, the Star | `Minimap`, `MinimapIcon` on `EnemyBase`, `CollectibleFireballCharge`, `CollectibleHeart` and `CombatStar` (a variant of `CollectibleStar`, the Combat Level Manager's Star) |
+| Timer (top middle) | The level timer, `mm:ss.cc` (see Level timer above) | `LevelUIManager.ShowTime` from the Level Manager; the **Timer** label is `LevelUIManager`'s **Timer Text** |
 | Dash ring + RMB (bottom left) | Empties when the Player dashes and refills over the cooldown | `DashAbility.CooldownRemaining` |
-
-## TODO - Combat Level
-- UI:
-  - Timer?

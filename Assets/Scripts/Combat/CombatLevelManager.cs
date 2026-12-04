@@ -18,6 +18,8 @@ using UnityEngine.InputSystem;
 ///   Fail     --ExitRequested-->     Exit      Back To Menu Button
 ///   Complete --ExitRequested-->     Exit      Space or Back To Menu Button
 /// Pause / Fail Save Button: LevelEvents.SaveRequested (no state change).
+/// Level timer: runs only in Play, so it stops while paused, dying / dead and completing / complete.
+/// Retry keeps it running; it starts at 0 from the beginning, at the saved time on Load. Save stores it.
 ///
 /// Waves (run in Play): read from the WaveSet (Waves File); EnemySpawner places the enemies.
 /// One Wave at a time. When it is cleared (nothing alive, no group waiting), wait waveBreak sec, then start the next.
@@ -93,6 +95,9 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
     private bool allWavesCleared;
     private float waveTimer;
 
+    // ---- Level timer (seconds), only runs in Play ----
+    private float levelTime;
+
     // ---- Dying / Completing screen fade ----
     private float fadeTime;
     private int fadeStartFrame;
@@ -123,14 +128,16 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
         // Normally SequenceManager calls StartLevel. Without it (scene played directly
         // in the editor) start on our own so the level can still be tested alone.
         if (!SequenceManager.IsRunning)
-            StartLevel(testCheckpoint);
+            StartLevel(testCheckpoint, 0f);
     }
 
     // Called by SequenceManager once the scene finished loading (spec: Start State).
     // checkpoint = Wave to start at (0-based), 0 = from the beginning.
-    public void StartLevel(int checkpoint)
+    // time = the level timer to start from (0 from the beginning, the saved time on Load).
+    public void StartLevel(int checkpoint, float time)
     {
         startWave = ClampWave(checkpoint);
+        levelTime = Mathf.Max(0f, time);
         stateMachine.EnterState(startState);
     }
 
@@ -203,6 +210,7 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
         waveActive = false;
         allWavesCleared = false;
         waveTimer = firstWaveDelay;
+        levelUI.ShowTime(levelTime);
         SpawnPlayer();
     }
 
@@ -223,6 +231,9 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
 
     private void PlayTick(float dt)
     {
+        levelTime += dt;
+        levelUI.ShowTime(levelTime);
+
         if (PausePressed())
         {
             LevelTransitions.RaisePauseRequested();
@@ -384,14 +395,16 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
 
     // ---------------- Save ----------------
 
-    // Save Button on Pause / Fail Screen. Checkpoint = current Wave (the failed one when in Fail).
+    // Save Button on Pause / Fail Screen. Checkpoint = current Wave (the failed one when in Fail),
+    // with the level timer (stopped while on these screens).
     private void OnSaveRequested()
     {
         // The Wave in progress (the one to fight again on Load); after the last Wave, the last one.
         int checkpoint = Mathf.Clamp(currentWave, 0, Mathf.Max(TotalWaves - 1, 0));
-        SaveSystem.SaveCheckpoint(LevelId.Combat, checkpoint);
+        SaveSystem.SaveCheckpoint(LevelId.Combat, checkpoint, levelTime);
         Debug.Log(
-            $"Saved combat level at Wave {checkpoint + 1} (profile {SaveSystem.SelectedProfile + 1})"
+            $"Saved combat level at Wave {checkpoint + 1}, time {LevelUIManager.FormatTime(levelTime)} "
+                + $"(profile {SaveSystem.SelectedProfile + 1})"
         );
     }
 

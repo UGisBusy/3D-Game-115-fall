@@ -3,7 +3,8 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Helper for Level Managers.
-/// Control the all screen UI in a level scene (Pause Screen, Fail Screen, and Complete Screen).
+/// Control the all screen UI in a level scene (Pause Screen, Fail Screen, and Complete Screen),
+/// and the level timer label in the HUD (the Level Manager sends the time with ShowTime).
 /// Buttons only raise LevelTransitions / LevelEvents, so this needs no ref to the Level Manager,
 /// and the same prefab works in every level scene. Keyboard (ESC / Space) is handled by the Level Manager.
 /// On death / Star pickup the Level Manager first fades in the Fail / Complete Panel's background
@@ -60,6 +61,11 @@ public class LevelUIManager : MonoBehaviour
     [Min(0f)]
     private float completeFadeDuration = 2f;
 
+    [Header("Timer")]
+    [Tooltip("The HUD label that shows the level timer (mm:ss.cc).")]
+    [SerializeField]
+    private Text timerText;
+
     private ScreenFade failFade;
     private ScreenFade completeFade;
     private ScreenFade activeFade; // the one SetFade changes
@@ -101,9 +107,14 @@ public class LevelUIManager : MonoBehaviour
         if (CompleteMenuButton == null)
             throw new System.NullReferenceException("Level UI Manager has no Complete Menu Button");
 
+        if (timerText == null)
+            throw new System.NullReferenceException("Level UI Manager has no Timer Text");
+
         BindButtons();
         failFade = new ScreenFade(FailPanel);
         completeFade = new ScreenFade(CompletePanel);
+
+        ShowTime(0f);
 
         // nothing is shown until the Level Manager asks
         HideAll();
@@ -146,6 +157,17 @@ public class LevelUIManager : MonoBehaviour
     public void ShowComplete() => ShowFull(CompletePanel, completeFade);
 
     public void HideAll() => ShowOnly(null);
+
+    // ---------------- Timer ----------------
+
+    public void ShowTime(float seconds) => timerText.text = FormatTime(seconds);
+
+    // mm:ss.cc, minutes keep counting past 59
+    public static string FormatTime(float seconds)
+    {
+        int centiseconds = Mathf.FloorToInt(Mathf.Max(0f, seconds) * 100f);
+        return $"{centiseconds / 6000:00}:{centiseconds / 100 % 60:00}.{centiseconds % 100:00}";
+    }
 
     private void StartFade(GameObject panel, ScreenFade fade)
     {

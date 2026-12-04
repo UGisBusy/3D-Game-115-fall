@@ -35,6 +35,7 @@ public class SequenceManager : MonoBehaviour
     // set by MenuEvents.LevelStartRequested, read when entering gameState
     LevelId selectedLevel;
     int selectedCheckpoint; // 0 = start from the beginning
+    float selectedTime; // level timer to start from: 0 from the beginning, the saved time on Load
 
     private void Awake()
     {
@@ -100,10 +101,12 @@ public class SequenceManager : MonoBehaviour
 
     private void OnBackPerformed(InputAction.CallbackContext _) => MenuEvents.RaiseBackRequested();
 
+    // Start: checkpoint 0, timer 0. Load (Start From Checkpoint): see ResumeCheckpoint / ResumeTime.
     private void OnLevelStartRequested(LevelId level, bool fromCheckpoint)
     {
         selectedLevel = level;
         selectedCheckpoint = fromCheckpoint ? ResumeCheckpoint(level) : 0;
+        selectedTime = fromCheckpoint ? ResumeTime(level) : 0f;
     }
 
     // Where Load (Start From Checkpoint) starts: the selected profile's save for the Combat level.
@@ -114,6 +117,11 @@ public class SequenceManager : MonoBehaviour
             return resumeCheckpoint;
         return Mathf.Max(0, SaveSystem.GetCheckpoint(level)); // nothing saved: from the start
     }
+
+    // The level timer Load starts from: the Combat level's saved time (nothing saved: 0).
+    // The Obstacle level isn't on the Save System yet, so its timer starts at 0.
+    private float ResumeTime(LevelId level) =>
+        level == LevelId.Combat ? SaveSystem.GetTime(level) : 0f;
 
     private void SetStates()
     {
@@ -180,7 +188,7 @@ public class SequenceManager : MonoBehaviour
             return;
         }
 
-        levelManager.StartLevel(selectedCheckpoint);
+        levelManager.StartLevel(selectedCheckpoint, selectedTime);
     }
 
     private void ExitGame()

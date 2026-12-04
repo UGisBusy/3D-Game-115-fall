@@ -20,6 +20,8 @@ namespace ObstacleLevel
     ///   Fail     --ExitRequested-->     Exit      Back To Menu Button
     ///   Complete --ExitRequested-->     Exit      Space or Back To Menu Button
     /// Pause / Fail Save Button: LevelEvents.SaveRequested (no state change).
+    /// Level timer: runs only in Play, so it stops while paused, dying / dead and completing / complete.
+    /// Respawning keeps it running; it starts at the time given to StartLevel (0 from the beginning).
     /// Pause, Fail and Complete show their screen (LevelUIManager), freeze time and sound, and turn the
     /// Player's input off, which also shows the cursor (PlayerInputReader -> CursorControl).
     /// Exit raises LevelEvents.Exited: SequenceManager goes back to the Main Menu.
@@ -27,8 +29,8 @@ namespace ObstacleLevel
     /// When it appears, the sky changes to starSky, so the Player knows from anywhere in the level.
     /// Respawning is owned by SpawnManager.
     /// Where the Player starts:
-    ///  - Launched from the Menu: SequenceManager calls StartLevel(x) (ILevelManager): checkpoints[x], 0 = level start.
-    ///  - Scene played directly in the editor: testCheckpoint (empty = checkpoints[0]).
+    ///  - Launched from the Menu: SequenceManager calls StartLevel(x, time) (ILevelManager): checkpoints[x], 0 = level start.
+    ///  - Scene played directly in the editor: testCheckpoint (empty = checkpoints[0]), timer from 0.
     /// </summary>
     public class ObstacleLevelManager : MonoBehaviour, ILevelManager
     {
@@ -73,6 +75,8 @@ namespace ObstacleLevel
 
         private Checkpoint spawnCheckpoint; // where this run starts
         private int activeCheckpoint; // checkpoints index of the active Checkpoint, -1 = not in the list
+
+        private float levelTime; // level timer (seconds), only runs in Play
 
         private int crystalTotal;
         private int crystalCollected;
@@ -140,7 +144,7 @@ namespace ObstacleLevel
         private void Start()
         {
             if (!SequenceManager.IsRunning)
-                StartAt(testCheckpoint != null ? testCheckpoint : GetCheckpoint(0));
+                StartAt(testCheckpoint != null ? testCheckpoint : GetCheckpoint(0), 0f);
         }
 
         private void Update()
@@ -199,12 +203,15 @@ namespace ObstacleLevel
 
         // ------------- StartLevel -------------
 
-        // Called by SequenceManager once the scene has loaded (spec: Start State). checkpoint = checkpoints index.
-        public void StartLevel(int checkpoint) => StartAt(GetCheckpoint(checkpoint));
+        // Called by SequenceManager once the scene has loaded (spec: Start State). checkpoint = checkpoints index,
+        // time = the level timer to start from (0 from the beginning).
+        public void StartLevel(int checkpoint, float time) =>
+            StartAt(GetCheckpoint(checkpoint), time);
 
-        private void StartAt(Checkpoint checkpoint)
+        private void StartAt(Checkpoint checkpoint, float time)
         {
             spawnCheckpoint = checkpoint;
+            levelTime = Mathf.Max(0f, time);
             activeCheckpoint = System.Array.IndexOf(checkpoints, checkpoint);
             stateMachine.EnterState(startState);
         }
@@ -228,6 +235,7 @@ namespace ObstacleLevel
         private void OnStartEnter()
         {
             HideScreens();
+            levelUI.ShowTime(levelTime);
             spawnManager.SetActiveCheckpoint(spawnCheckpoint);
             spawnManager.SpawnPlayer();
 
@@ -296,6 +304,9 @@ namespace ObstacleLevel
 
         private void PlayTick(float dt)
         {
+            levelTime += dt;
+            levelUI.ShowTime(levelTime);
+
             if (pauseAction.action.WasPressedThisFrame())
             {
                 LevelTransitions.RaisePauseRequested();

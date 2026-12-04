@@ -29,12 +29,13 @@ State machine, built with `TickState`, `Link` and `LevelTransitions`.
 
 - The Pause, Fail and Complete screens are the shared `LevelUIManager`. Their buttons only raise `LevelTransitions` events, so the UI needs no reference to the Level Manager.
 - The Save button on the Pause and Fail screens raises `LevelEvents.SaveRequested`. For now the Level Manager only logs the active Checkpoint's number (TODO: write the Save File).
+- Level timer (the HUD's **Timer** label, top middle, set as `LevelUIManager`'s **Timer Text**): runs only in Play, so it stops while paused, dying / dead and completing / complete. Respawning keeps it running. It starts at 0 (Load too, until the Save File keeps it).
 - The cursor shows while Player input is off (Pause, Dying, Fail, Completing, Complete) and is locked while playing.
 
 ## Spawn and Checkpoints
 - `ObstacleLevelManager` has **Checkpoints**: every Checkpoint in the order the Player reaches them. Element 0 is where the level starts.
 - Where the Player starts:
-  - From the Menu: `SequenceManager` calls `StartLevel(x)` and the Player starts at **Checkpoints** element x (Start = 0, Resume = the saved number).
+  - From the Menu: `SequenceManager` calls `StartLevel(x, time)` and the Player starts at **Checkpoints** element x (Start = 0, Resume = the saved number); the timer starts at `time`, 0 for now.
   - Scene played directly in the editor: at **Test Checkpoint**, or element 0 when it is empty.
 - Only one Checkpoint is active at a time. A Checkpoint is a flag: the pole of Quaternius' `Goal_Flag` (its base sunk under the floor, its own wavy cloth hidden) with a flat cloth. Touching it makes it the active one: its cloth and its minimap icon turn from red to green. The Checkpoint the Player starts at turns active as soon as the Player spawns on it.
 - When the Player dies, the screen darkens while the death effect plays, then the Fail screen opens (Space skips the wait). Retry respawns the Player at the active Checkpoint (green).
@@ -113,6 +114,7 @@ The HUD (scripts in `UISystem`):
 | Hearts (top left) | One heart per HP point; lost HP is faded | `PlayerEvents.HpChanged` |
 | Crystal panel (top left) | `collected / total` and one slot per Crystal, lit when collected | `ObstacleLevelEvents.CrystalCountChanged` |
 | Minimap (top right) | A round radar around the Player, north up, with an arrow (black outline) for the Player's facing. It shows the level's own floor and wall models seen from above on a dark green background, every floating floor with a soft drop shadow so it looks like a floating island (walls cast none), with faint rings and a crosshair over them; trees, rocks, clouds and other decoration are left out. Icons, each a small top-down picture of the object with a black outline: Crates, Boulders, Plates, Crystals, Checkpoints (grey, green when active), Gates and Breakable Walls (bars that turn like the object), Moving Platforms (white), Hearts and the Star. Sizes are a bit bigger than the real objects so they read clearly. A far Crystal or the Star stays on the edge to show its direction; a Crystal inside the radar sends out sonar rings | A second camera above the Player draws into a texture. It only draws the `Minimap` layer: at the start, the models of the level's floors and walls (the static box colliders) are put on it. The drop shadows are dark shapes on the `MinimapOnly` layer, which the main camera never draws. Icons come from `MinimapIcon`. The round mask, rim and dash ring use a sharp 512 px circle sprite |
+| Timer (top middle) | The level timer, `mm:ss.cc` | `LevelUIManager.ShowTime` from the Level Manager; the **Timer** label is `LevelUIManager`'s **Timer Text** |
 | Dash ring (bottom left) | Empties when the Player dashes and refills over the 2 s cooldown | `DashAbility.CooldownRemaining` |
 
 ## Effects and Sky
@@ -151,6 +153,6 @@ Same as the Player (WASD, Space, Right Click dash, mouse camera), plus:
 - **Space** on the Fail screen to retry, and on the Complete screen to go back to the Main Menu.
 
 ## Planned
-- Save File: save and resume the active Checkpoint (and the collected Crystals).
+- Save File: save and resume the active Checkpoint, the level timer (and the collected Crystals).
 - Assets for the level.
 - TBD

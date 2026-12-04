@@ -5,12 +5,14 @@ using UnityEngine;
 /// The 3 save profiles. Each one is a small JSON file in Application.persistentDataPath (profile_1.json ...);
 /// a profile with no file is a new game. The selected profile (profile 1 by default) is remembered in PlayerPrefs.
 ///
-/// A level's progress is its checkpoint number, as Level Managers use it in StartLevel(checkpoint):
+/// A level's progress is its checkpoint number, as Level Managers use it in StartLevel(checkpoint, time):
 /// Obstacle level: index in its Checkpoints list; Combat level: the Wave (0-based). -1 = nothing saved.
+/// With it, the level timer (seconds played) at the moment of saving; Load continues the timer from there.
+/// (Each level has a timer slot, but only the Combat level saves for now.)
 ///
 /// Used by:
-///  - CombatLevelManager: the Save button (Pause / Fail screen) saves the Wave in progress.
-///  - SequenceManager: Level Select's Load starts the Combat level at the saved Wave.
+///  - CombatLevelManager: the Save button (Pause / Fail screen) saves the Wave in progress and the timer.
+///  - SequenceManager: Level Select's Load starts the Combat level at the saved Wave and time.
 ///  - MenuUIManager: the Combat Load button is greyed out when the selected profile has no Combat save.
 ///  - UISystem.SaveLoadMenu: the profile cards (select, reset, progress).
 /// The Obstacle level isn't on it yet (its Save button only logs; its Load uses SequenceManager's Resume Checkpoint).
@@ -26,15 +28,28 @@ public static class SaveSystem
         public int obstacleCheckpoint = -1;
         public int combatCheckpoint = -1;
 
+        // level timer in seconds when saved (missing in older files: 0)
+        public float obstacleTime;
+        public float combatTime;
+
         public int Get(LevelId level) =>
             level == LevelId.Obstacle ? obstacleCheckpoint : combatCheckpoint;
 
-        public void Set(LevelId level, int checkpoint)
+        public float GetTime(LevelId level) =>
+            level == LevelId.Obstacle ? obstacleTime : combatTime;
+
+        public void Set(LevelId level, int checkpoint, float time)
         {
             if (level == LevelId.Obstacle)
+            {
                 obstacleCheckpoint = checkpoint;
+                obstacleTime = time;
+            }
             else
+            {
                 combatCheckpoint = checkpoint;
+                combatTime = time;
+            }
         }
     }
 
@@ -81,18 +96,26 @@ public static class SaveSystem
             File.Delete(path);
     }
 
-    // ---------- for the levels (not used yet) ----------
+    // ---------- for the levels ----------
 
-    public static void SaveCheckpoint(LevelId level, int checkpoint)
+    // time: the level timer (seconds) at the moment of saving
+    public static void SaveCheckpoint(LevelId level, int checkpoint, float time)
     {
         int profile = SelectedProfile;
         Profile data = Load(profile);
-        data.Set(level, checkpoint);
+        data.Set(level, checkpoint, time);
         Save(profile, data);
     }
 
     // -1 when the selected profile has nothing saved for this level
     public static int GetCheckpoint(LevelId level) => Load(SelectedProfile).Get(level);
+
+    // The saved level timer (seconds); 0 when nothing is saved for this level
+    public static float GetTime(LevelId level)
+    {
+        Profile data = Load(SelectedProfile);
+        return data.Get(level) < 0 ? 0f : Mathf.Max(0f, data.GetTime(level));
+    }
 
     private static string PathOf(int profile) =>
         Path.Combine(

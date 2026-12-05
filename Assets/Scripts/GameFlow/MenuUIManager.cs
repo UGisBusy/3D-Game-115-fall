@@ -1,9 +1,12 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
 /// Helper for Sequence Managers.
 /// Control the all UI elements in Menu Scene (Main Menu, Save Load Menu, and Level Select Menu).
+/// Level Select's Difficulty Button toggles GameDifficulty between Normal and Easy; its label shows the current one,
+/// and the Load buttons follow that difficulty's saves.
 /// </summary>
 public class MenuUIManager : MonoBehaviour
 {
@@ -38,6 +41,16 @@ public class MenuUIManager : MonoBehaviour
 
     [SerializeField]
     private Button LevelSelectBackButton;
+
+    [Tooltip(
+        "Toggles Normal / Easy. Its TMP label child is set to Difficulty Label with the difficulty's name."
+    )]
+    [SerializeField]
+    private Button DifficultyButton;
+
+    [Tooltip("{0} = Normal or Easy.")]
+    [SerializeField]
+    private string DifficultyLabel = "Mode: {0}";
 
     [Header("Save Load Menu")]
     [SerializeField]
@@ -86,6 +99,9 @@ public class MenuUIManager : MonoBehaviour
                 "Menu UI Manager has no Level Select Back Button"
             );
 
+        if (DifficultyButton == null)
+            throw new System.NullReferenceException("Menu UI Manager has no Difficulty Button");
+
         // Save Load Menu UI elements checks
         if (SaveLoadPanel == null)
             throw new System.NullReferenceException("Menu UI Manager has no Save Load Panel");
@@ -118,6 +134,7 @@ public class MenuUIManager : MonoBehaviour
         CombatStartButton.onClick.AddListener(OnCombatStartClicked);
         CombatResumeButton.onClick.AddListener(OnCombatResumeClicked);
         LevelSelectBackButton.onClick.AddListener(MenuEvents.RaiseBackRequested);
+        DifficultyButton.onClick.AddListener(OnDifficultyClicked);
 
         // Save Load Menu
         SaveLoadBackButton.onClick.AddListener(MenuEvents.RaiseBackRequested);
@@ -135,13 +152,29 @@ public class MenuUIManager : MonoBehaviour
     private void OnCombatResumeClicked() =>
         MenuEvents.RaiseLevelStartRequested(LevelId.Combat, fromCheckpoint: true);
 
+    private void OnDifficultyClicked()
+    {
+        GameDifficulty.Current = GameDifficulty.IsEasy ? Difficulty.Normal : Difficulty.Easy;
+        RefreshLevelSelect();
+    }
+
     public void ShowMainMenu() => ShowOnly(MainMenuPanel);
 
     public void ShowLevelSelect()
     {
-        // Load needs a save in the selected profile (Combat level; the Obstacle level isn't on the Save System yet)
-        CombatResumeButton.interactable = SaveSystem.GetCheckpoint(LevelId.Combat) >= 0;
+        RefreshLevelSelect();
         ShowOnly(LevelSelectPanel);
+    }
+
+    private void RefreshLevelSelect()
+    {
+        // Load needs a save in the selected profile, for the current difficulty
+        // (Combat level; the Obstacle level isn't on the Save System yet)
+        CombatResumeButton.interactable = SaveSystem.GetCheckpoint(LevelId.Combat) >= 0;
+
+        var label = DifficultyButton.GetComponentInChildren<TMP_Text>(true);
+        if (label != null)
+            label.text = string.Format(DifficultyLabel, GameDifficulty.Current);
     }
 
     public void ShowSaveLoad() => ShowOnly(SaveLoadPanel);

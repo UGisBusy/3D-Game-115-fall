@@ -5,6 +5,8 @@ namespace PlayerSystem
     /// <summary>
     /// Facade of the Player. Owns HP, invincibility, spawn/reset, the state machine, and wires the pieces together.
     /// Other systems talk to the Player only through this class (TakeHit, Heal, Kill, Spawn); gameplay events go through the static PlayerEvents.
+    /// Difficulty: in Easy (GameDifficulty, chosen on Level Select) Awake swaps in the Easy Mode stats:
+    /// max HP here, move speed and jump (PlayerMotor), dash cooldown (DashAbility), Fireballs (BowAbility).
     /// </summary>
     [RequireComponent(typeof(Rigidbody), typeof(PlayerMotor), typeof(PlayerInputReader))]
     [RequireComponent(typeof(DashAbility))]
@@ -19,6 +21,39 @@ namespace PlayerSystem
 
         [SerializeField]
         private float spawnInvincibleTime = 2f;
+
+        [Header("Easy Mode")]
+        [Tooltip(
+            "Used instead of the normal stats (here, PlayerMotor, DashAbility, BowAbility) when the difficulty is Easy."
+        )]
+        [SerializeField]
+        private EasyStats easyStats = new();
+
+        [System.Serializable]
+        private class EasyStats
+        {
+            [Tooltip("Normal: Max Hp above (3). The HUD shows up to 5 hearts.")]
+            [Min(1)]
+            public int maxHp = 5;
+
+            [Tooltip("Normal: PlayerMotor's Move Speed (4.5).")]
+            [Min(0f)]
+            public float moveSpeed = 5.5f;
+
+            [Tooltip("Normal: PlayerMotor's Jump Velocity (7.5).")]
+            [Min(0f)]
+            public float jumpVelocity = 8.5f;
+
+            [Tooltip("Normal: DashAbility's Cooldown (2).")]
+            [Min(0f)]
+            public float dashCooldown = 1f;
+
+            [Tooltip(
+                "Max and start Fireballs. Normal: BowAbility's Max Arrows (5). The HUD shows up to 8."
+            )]
+            [Min(1)]
+            public int maxFireballs = 8;
+        }
 
         [Header("Debug")]
         // "Spawn at the current position on Start. Turn off when a LevelManager spawns the Player."
@@ -61,7 +96,20 @@ namespace PlayerSystem
             Input = GetComponent<PlayerInputReader>();
             Dash = GetComponent<DashAbility>();
             Bow = GetComponent<BowAbility>();
+            if (GameDifficulty.IsEasy)
+                UseEasyStats();
             BuildStateMachine();
+        }
+
+        // Before anything spawns, so Spawn already fills HP and Fireballs to the Easy maximums.
+        private void UseEasyStats()
+        {
+            maxHp = easyStats.maxHp;
+            Motor.SetMoveSpeed(easyStats.moveSpeed);
+            Motor.SetJumpVelocity(easyStats.jumpVelocity);
+            Dash.SetCooldown(easyStats.dashCooldown);
+            if (Bow != null)
+                Bow.SetMaxArrows(easyStats.maxFireballs);
         }
 
         private void OnEnable() => LevelEvents.Collected += OnCollected;

@@ -39,6 +39,12 @@ NOTIFY CHANGE:
       - use first save file by default
     - Start Button to start corresponding level at start point
     - Start From Checkpoint Button to start corresponding level at checkpoint
+    - Mode Button (bottom middle) toggles the difficulty: Normal / Easy (`GameDifficulty`, remembered in PlayerPrefs)
+      - Easy only changes Player stats (Player's Easy Mode, defaults): move speed 5.5 (4.5), jump velocity 8.5 (7.5), dash cooldown 1 s (2 s), max HP 5 (3), Fireballs 8 (5)
+      - each difficulty has its own saves in a profile (Normal = the profile's own fields, Easy = its `easy` section); Start From Checkpoint follows the current difficulty
+      - the Complete Screen's grades are the same in both
+      - HUD: 5 hearts and 8 Fireball slots exist; only as many as the Player's max show, the rest hide (layouts close up)
+      - Save Load cards add the Easy progress in brackets when there is any
     
   - Pause Menu
     - Resume Button to resume game and close Pause Menu

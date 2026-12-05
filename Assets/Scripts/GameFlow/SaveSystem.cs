@@ -11,8 +11,12 @@ using UnityEngine;
 /// (Each level has a timer slot, but only the Combat level saves for now.)
 /// The Combat level also saves its results' counts (RunStats: damage taken, missed shots), so a loaded run
 /// is graded on the whole run.
-/// TODO (Obstacle level): add obstacleStats (damage taken, falls) like combatStats, set it in Profile.Set,
-/// return it in GetStats, and save / load it from ObstacleLevelManager and SequenceManager.ResumeStats.
+/// TODO (Obstacle level): add obstacleStats (damage taken, falls) like combatStats, set it in Progress.Set,
+/// return it in Progress.GetStats, and save / load it from ObstacleLevelManager and SequenceManager.ResumeStats.
+///
+/// Difficulty: each difficulty has its own saves (Progress) in a profile. The Normal ones are the profile's own
+/// fields (as before Easy existed, so older files still load); the Easy ones are its "easy" section.
+/// Every level method below works on the current difficulty's saves (GameDifficulty.Current).
 ///
 /// Used by:
 ///  - CombatLevelManager: the Save button (Pause / Fail screen) saves the Wave in progress, the timer and
@@ -27,8 +31,9 @@ public static class SaveSystem
     public const int ProfileCount = 3;
     private const string SelectedKey = "SelectedProfile";
 
+    /// <summary>One difficulty's saves: each level's checkpoint, timer and results' counts.</summary>
     [System.Serializable]
-    public class Profile
+    public class Progress
     {
         public int obstacleCheckpoint = -1;
         public int combatCheckpoint = -1;
@@ -66,6 +71,17 @@ public static class SaveSystem
                 combatStats = stats;
             }
         }
+    }
+
+    /// <summary>
+    /// A profile: its own fields are the Normal saves, "easy" holds the Easy ones (missing in older files: empty).
+    /// </summary>
+    [System.Serializable]
+    public class Profile : Progress
+    {
+        public Progress easy = new();
+
+        public Progress For(Difficulty difficulty) => difficulty == Difficulty.Easy ? easy : this;
     }
 
     // 0-based; profile 1 = 0
@@ -111,7 +127,9 @@ public static class SaveSystem
             File.Delete(path);
     }
 
-    // ---------- for the levels ----------
+    // ---------- for the levels (the current difficulty's saves) ----------
+
+    private static Progress Current(Profile data) => data.For(GameDifficulty.Current);
 
     // time: the level timer (seconds) at the moment of saving; stats: the results' counts so far
     // (only the Combat level keeps them for now)
@@ -119,24 +137,24 @@ public static class SaveSystem
     {
         int profile = SelectedProfile;
         Profile data = Load(profile);
-        data.Set(level, checkpoint, time, stats);
+        Current(data).Set(level, checkpoint, time, stats);
         Save(profile, data);
     }
 
     // -1 when the selected profile has nothing saved for this level
-    public static int GetCheckpoint(LevelId level) => Load(SelectedProfile).Get(level);
+    public static int GetCheckpoint(LevelId level) => Current(Load(SelectedProfile)).Get(level);
 
     // The saved level timer (seconds); 0 when nothing is saved for this level
     public static float GetTime(LevelId level)
     {
-        Profile data = Load(SelectedProfile);
+        Progress data = Current(Load(SelectedProfile));
         return data.Get(level) < 0 ? 0f : Mathf.Max(0f, data.GetTime(level));
     }
 
     // The saved results' counts; all 0 when nothing is saved for this level (always for Obstacle, for now)
     public static RunStats GetStats(LevelId level)
     {
-        Profile data = Load(SelectedProfile);
+        Progress data = Current(Load(SelectedProfile));
         return data.Get(level) < 0 ? default : data.GetStats(level);
     }
 

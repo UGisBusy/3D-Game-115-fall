@@ -203,6 +203,13 @@ namespace PlayerSystem
             PlayerEvents.RaiseArrowFired(pos, dir);
         }
 
+        // Difficulty (Player.UseEasyStats): the max, also given on every Spawn.
+        public void SetMaxArrows(int max)
+        {
+            maxArrows = Mathf.Max(1, max);
+            startArrows = maxArrows;
+        }
+
         public void AddArrows(int amount)
         {
             Arrows = Mathf.Min(maxArrows, Arrows + amount);

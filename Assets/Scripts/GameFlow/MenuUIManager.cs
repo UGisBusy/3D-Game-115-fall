@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Helper for Sequence Managers.
-/// Control the all UI elements in Menu Scene (Main Menu, Save Load Menu, Level Select Menu, and Settings Menu).
+/// Control the all UI elements in Menu Scene (Main Menu, Save Load Menu, Level Select Menu, Character Select Menu, and Settings Menu).
 /// </summary>
 public class MenuUIManager : MonoBehaviour
 {
@@ -41,6 +41,13 @@ public class MenuUIManager : MonoBehaviour
 
     [SerializeField]
     private Button LevelSelectBackButton;
+
+    [SerializeField]
+    private Button CharacterSelectButton;
+
+    [Header("Character Select Menu")]
+    [SerializeField]
+    private GameObject CharacterSelectPanel;
 
     [Header("Save Load Menu")]
     [SerializeField]
@@ -99,12 +106,23 @@ public class MenuUIManager : MonoBehaviour
                 "Menu UI Manager has no Level Select Back Button"
             );
 
+        if (CharacterSelectButton == null)
+            throw new System.NullReferenceException(
+                "Menu UI Manager has no Character Select Button"
+            );
+
         // Save Load Menu UI elements checks
         if (SaveLoadPanel == null)
             throw new System.NullReferenceException("Menu UI Manager has no Save Load Panel");
 
         if (SaveLoadBackButton == null)
             throw new System.NullReferenceException("Menu UI Manager has no Save Load Back Button");
+
+        // Character Select Menu UI elements checks
+        if (CharacterSelectPanel == null)
+            throw new System.NullReferenceException(
+                "Menu UI Manager has no Character Select Panel"
+            );
 
         // Settings Menu UI elements checks
         if (SettingsPanel == null)
@@ -139,6 +157,7 @@ public class MenuUIManager : MonoBehaviour
         CombatStartButton.onClick.AddListener(OnCombatStartClicked);
         CombatResumeButton.onClick.AddListener(OnCombatResumeClicked);
         LevelSelectBackButton.onClick.AddListener(MenuEvents.RaiseBackRequested);
+        CharacterSelectButton.onClick.AddListener(MenuEvents.RaiseCharacterSelectRequested);
 
         // Save Load Menu
         SaveLoadBackButton.onClick.AddListener(MenuEvents.RaiseBackRequested);
@@ -169,6 +188,8 @@ public class MenuUIManager : MonoBehaviour
         ShowOnly(LevelSelectPanel);
     }
 
+    public void ShowCharacterSelect() => ShowOnly(CharacterSelectPanel);
+
     public void ShowSaveLoad() => ShowOnly(SaveLoadPanel);
 
     public void ShowSettings() => ShowOnly(SettingsPanel);
@@ -180,6 +201,7 @@ public class MenuUIManager : MonoBehaviour
         SetActive(MainMenuPanel, MainMenuPanel == panel);
         SetActive(LevelSelectPanel, LevelSelectPanel == panel);
         SetActive(SaveLoadPanel, SaveLoadPanel == panel);
+        SetActive(CharacterSelectPanel, CharacterSelectPanel == panel);
         SetActive(SettingsPanel, SettingsPanel == panel);
     }
 

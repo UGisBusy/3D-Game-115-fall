@@ -8,7 +8,7 @@ public enum LevelId
 }
 
 /// <summary>
-/// Global menu events (Main Menu, Level Select Menu, Save Load Menu, Settings Menu).
+/// Global menu events (Main Menu, Level Select Menu, Character Select Menu, Save Load Menu, Settings Menu).
 /// MenuUIManager raises them from button clicks; SequenceManager listens (mostly through Links).
 /// Static so the persistent SequenceManager never needs a ref to the per-scene MenuUIManager.
 /// Subscribe in OnEnable and unsubscribe in OnDisable.
@@ -29,6 +29,7 @@ public static class MenuEvents
     // so listeners can store the chosen level before the state transition happens.
     public static event Action<LevelId, bool> LevelStartRequested;
     private static event Action levelStartTransition; // no-arg version for Link
+    public static event Action CharacterSelectRequested;
 
     // ---------- Save Load Menu ----------
     public static event Action<int> SaveFileSelected; // save file index
@@ -54,6 +55,13 @@ public static class MenuEvents
         {
             Subscribe = h => SettingsRequested += h,
             Unsubscribe = h => SettingsRequested -= h,
+        };
+
+    public static EventWrapper CharacterSelectRequestedWrapper { get; } =
+        new EventWrapper
+        {
+            Subscribe = h => CharacterSelectRequested += h,
+            Unsubscribe = h => CharacterSelectRequested -= h,
         };
 
     public static EventWrapper ExitRequestedWrapper { get; } =
@@ -88,6 +96,8 @@ public static class MenuEvents
 
     public static void RaiseBackRequested() => BackRequested?.Invoke();
 
+    public static void RaiseCharacterSelectRequested() => CharacterSelectRequested?.Invoke();
+
     public static void RaiseLevelStartRequested(LevelId level, bool fromCheckpoint)
     {
         LevelStartRequested?.Invoke(level, fromCheckpoint);
@@ -109,6 +119,7 @@ public static class MenuEvents
         BackRequested = null;
         LevelStartRequested = null;
         levelStartTransition = null;
+        CharacterSelectRequested = null;
         SaveFileSelected = null;
         SaveFileDeleted = null;
     }

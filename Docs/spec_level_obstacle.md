@@ -24,13 +24,27 @@ State machine, built with `TickState`, `Link` and `LevelTransitions`.
 | **Dying**    | The Fail screen's dark background fades in over **Fail Fade Duration** (`LevelUIManager`) while the death effect plays. The world keeps running; Player input is off and the Player stops where it died (no falling). | Fade done, or Space: `DeathFinished` → **Fail** |
 | **Fail**     | Shows the Fail screen. Time, sounds and Player input stop; all are restored on exit.                                        | Space or Retry: `RetryRequested` → **Play**, the Player respawns at the active Checkpoint<br>Back To Menu: `ExitRequested` → **Exit** |
 | **Completing** | The Complete screen's dark background fades in over **Complete Fade Duration** (`LevelUIManager`) while the Star effect plays. The world keeps running; Player input is off and the Player stops where it touched the Star. | Fade done, or Space: `CompletingFinished` → **Complete** |
-| **Complete** | Shows the Complete screen. Time, sounds and Player input stop.                                                              | Space or Back To Menu: `ExitRequested` → **Exit**                                                                                     |
+| **Complete** | Shows the Complete screen and plays its results (below). Time, sounds and Player input stop.                                 | Space: skips the results to their end, then `ExitRequested` → **Exit**; Back To Menu: `ExitRequested` → **Exit**                                                                                     |
 | **Exit**     | Raises `LevelEvents.Exited`; `SequenceManager` goes back to the Main Menu.                                                  | -                                                                                                                                     |
 
 - The Pause, Fail and Complete screens are the shared `LevelUIManager`. Their buttons only raise `LevelTransitions` events, so the UI needs no reference to the Level Manager.
 - The Save button on the Pause and Fail screens raises `LevelEvents.SaveRequested`. For now the Level Manager only logs the active Checkpoint's number (TODO: write the Save File).
 - Level timer (the HUD's **Timer** label, top middle, set as `LevelUIManager`'s **Timer Text**): runs only in Play, so it stops while paused, dying / dead and completing / complete. Respawning keeps it running. It starts at 0 (Load too, until the Save File keeps it).
 - The cursor shows while Player input is off (Pause, Dying, Fail, Completing, Complete) and is locked while playing.
+
+## Complete screen results
+A score card in the style of Cuphead's: the Complete screen's **Results** board (`LevelResultsScreen`, set as `LevelUIManager`'s **Complete Results**). Each level gives 3 rows, each graded A to D on **Results (Complete Screen)** in its Level Manager (lower is better).
+
+| Row | Counts | Default grades (at or below: A / B / C, more: D) |
+| --- | --- | --- |
+| TIME | The level timer | 4:00 / 6:00 / 9:00 |
+| DAMAGE TAKEN | HP lost to traps (`PlayerEvents.Hurt`). Falling into the Death Zone kills without a hit, so it is not damage | 0 / 2 / 4 |
+| FALLS | Times the Player fell into the Death Zone (`ObstacleLevelEvents.PlayerFell`) | 0 / 1 / 3 |
+
+- Damage and falls count like the timer: respawning keeps them, starting the level resets them (Load too: the Save File doesn't keep them yet, TODO below).
+- Rating: A = 3 points, B = 2, C = 1, D = 0. The sum gives the stars: 9 = 3 stars, 6 or more = 2, 3 or more = 1, less = 0 (`LevelRating`).
+- Animation (real time, the world is frozen): the list shows with every value and grade empty and the stars unlit. Then one row at a time, its value counts up from 0 and its grade stamps in (pops from big, with a click). Then the stars light one by one with a chime. Space skips to the end; the next Space goes back to the Main Menu. The Back To Menu button works at any time.
+- The row names (TIME ...) are the scene's Label texts; the dots after them are added so they reach the value (the stars for RATING). Grade colors, star colors, timings and sounds are on `LevelResultsScreen`.
 
 ## Spawn and Checkpoints
 - `ObstacleLevelManager` has **Checkpoints**: every Checkpoint in the order the Player reaches them. Element 0 is where the level starts.
@@ -151,9 +165,10 @@ The Player has to know the Star appeared, wherever they are in the level:
 ## Controls
 Same as the Player (WASD, Space, Right Click dash, mouse camera), plus:
 - **ESC** to pause and continue.
-- **Space** on the Fail screen to retry, and on the Complete screen to go back to the Main Menu.
+- **Space** on the Fail screen to retry. On the Complete screen it skips the results, then goes back to the Main Menu.
 
 ## Planned
 - Save File: save and resume the active Checkpoint, the level timer (and the collected Crystals).
+- TODO Save File: also save and resume the results' counts (damage taken, falls) like the Combat level does: `RunStats` with the checkpoint, an `obstacleStats` in `SaveSystem.Profile`, `SequenceManager.ResumeStats`, and `ObstacleLevelManager.StartLevel` starting from them (TODOs in those places).
 - Assets for the level.
 - TBD

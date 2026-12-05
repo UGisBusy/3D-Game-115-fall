@@ -9,6 +9,7 @@ using UnityEngine.UI;
 /// and the same prefab works in every level scene. Keyboard (ESC / Space) is handled by the Level Manager.
 /// On death / Star pickup the Level Manager first fades in the Fail / Complete Panel's background
 /// (ShowFailFade or ShowCompleteFade, then SetFade), then ShowFail / ShowComplete adds the menu.
+/// ShowComplete also plays the results board (LevelResultsScreen): each result's grade, then the stars.
 /// </summary>
 public class LevelUIManager : MonoBehaviour
 {
@@ -61,6 +62,12 @@ public class LevelUIManager : MonoBehaviour
     [Min(0f)]
     private float completeFadeDuration = 2f;
 
+    [Tooltip(
+        "The results board on the Complete Screen (the level's results, their grades and the stars)."
+    )]
+    [SerializeField]
+    private LevelResultsScreen completeResults;
+
     [Header("Timer")]
     [Tooltip("The HUD label that shows the level timer (mm:ss.cc).")]
     [SerializeField]
@@ -106,6 +113,9 @@ public class LevelUIManager : MonoBehaviour
 
         if (CompleteMenuButton == null)
             throw new System.NullReferenceException("Level UI Manager has no Complete Menu Button");
+
+        if (completeResults == null)
+            throw new System.NullReferenceException("Level UI Manager has no Complete Results");
 
         if (timerText == null)
             throw new System.NullReferenceException("Level UI Manager has no Timer Text");
@@ -154,7 +164,22 @@ public class LevelUIManager : MonoBehaviour
 
     public void ShowFail() => ShowFull(FailPanel, failFade);
 
-    public void ShowComplete() => ShowFull(CompletePanel, completeFade);
+    // results: the level's results, top to bottom as the board's rows; their reveal starts now.
+    public void ShowComplete(LevelResult[] results)
+    {
+        ShowFull(CompletePanel, completeFade);
+        completeResults.Play(results);
+    }
+
+    // Space on the Complete Screen: true if it skipped the results reveal to its end
+    // (then the same press must not also leave the screen).
+    public bool SkipCompleteResults()
+    {
+        if (!completeResults.IsPlaying)
+            return false;
+        completeResults.Skip();
+        return true;
+    }
 
     public void HideAll() => ShowOnly(null);
 

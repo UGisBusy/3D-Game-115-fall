@@ -36,6 +36,7 @@ public class SequenceManager : MonoBehaviour
     LevelId selectedLevel;
     int selectedCheckpoint; // 0 = start from the beginning
     float selectedTime; // level timer to start from: 0 from the beginning, the saved time on Load
+    RunStats selectedStats; // results' counts to start from: all 0 from the beginning, the saved ones on Load
 
     private void Awake()
     {
@@ -101,12 +102,14 @@ public class SequenceManager : MonoBehaviour
 
     private void OnBackPerformed(InputAction.CallbackContext _) => MenuEvents.RaiseBackRequested();
 
-    // Start: checkpoint 0, timer 0. Load (Start From Checkpoint): see ResumeCheckpoint / ResumeTime.
+    // Start: checkpoint 0, timer 0, counts 0. Load (Start From Checkpoint): see ResumeCheckpoint / ResumeTime /
+    // ResumeStats.
     private void OnLevelStartRequested(LevelId level, bool fromCheckpoint)
     {
         selectedLevel = level;
         selectedCheckpoint = fromCheckpoint ? ResumeCheckpoint(level) : 0;
         selectedTime = fromCheckpoint ? ResumeTime(level) : 0f;
+        selectedStats = fromCheckpoint ? ResumeStats(level) : default;
     }
 
     // Where Load (Start From Checkpoint) starts: the selected profile's save for the Combat level.
@@ -122,6 +125,11 @@ public class SequenceManager : MonoBehaviour
     // The Obstacle level isn't on the Save System yet, so its timer starts at 0.
     private float ResumeTime(LevelId level) =>
         level == LevelId.Combat ? SaveSystem.GetTime(level) : 0f;
+
+    // The results' counts Load starts from: the Combat level's saved ones (nothing saved: all 0).
+    // TODO (Obstacle level): read its saved stats too, once SaveSystem keeps them.
+    private RunStats ResumeStats(LevelId level) =>
+        level == LevelId.Combat ? SaveSystem.GetStats(level) : default;
 
     private void SetStates()
     {
@@ -188,7 +196,7 @@ public class SequenceManager : MonoBehaviour
             return;
         }
 
-        levelManager.StartLevel(selectedCheckpoint, selectedTime);
+        levelManager.StartLevel(selectedCheckpoint, selectedTime, selectedStats);
     }
 
     private void ExitGame()

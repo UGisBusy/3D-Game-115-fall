@@ -22,6 +22,9 @@ namespace ObstacleLevel
     /// Pause / Fail Save Button: LevelEvents.SaveRequested (no state change).
     /// Level timer: runs only in Play, so it stops while paused, dying / dead and completing / complete.
     /// Respawning keeps it running; it starts at the time given to StartLevel (0 from the beginning).
+    /// Results on the Complete Screen, each graded A to D (see the Results header): time, damage taken
+    /// (from traps only: falling into the Death Zone is not damage), falls (into the Death Zone).
+    /// Damage and falls count like the timer: respawning keeps them, StartLevel resets them to 0.
     /// Pause, Fail and Complete show their screen (LevelUIManager), freeze time and sound, and turn the
     /// Player's input off, which also shows the cursor (PlayerInputReader -> CursorControl).
     /// Exit raises LevelEvents.Exited: SequenceManager goes back to the Main Menu.
@@ -66,6 +69,19 @@ namespace ObstacleLevel
         [SerializeField]
         private Effect starAppearedEffect;
 
+        [Header("Results (Complete Screen)")]
+        [Tooltip("Level time in seconds.")]
+        [SerializeField]
+        private GradeScale timeGrades = new(240f, 360f, 540f);
+
+        [Tooltip("HP lost to traps (falls don't count).")]
+        [SerializeField]
+        private GradeScale damageGrades = new(0f, 2f, 4f);
+
+        [Tooltip("Times the Player fell into the Death Zone.")]
+        [SerializeField]
+        private GradeScale fallGrades = new(0f, 1f, 3f);
+
         [Header("Debug")]
         [SerializeField]
         private string currentStateName;
@@ -77,6 +93,10 @@ namespace ObstacleLevel
         private int activeCheckpoint; // checkpoints index of the active Checkpoint, -1 = not in the list
 
         private float levelTime; // level timer (seconds), only runs in Play
+
+        // results (Complete Screen)
+        private int damageTaken;
+        private int falls;
 
         private int crystalTotal;
         private int crystalCollected;
@@ -126,6 +146,8 @@ namespace ObstacleLevel
             pauseAction.action.Enable();
             confirmAction.action.Enable();
             LevelEvents.CheckpointActivated += OnCheckpointActivated;
+            PlayerEvents.Hurt += OnPlayerHurt;
+            ObstacleLevelEvents.PlayerFell += OnPlayerFell;
         }
 
         private void OnDisable()
@@ -133,7 +155,14 @@ namespace ObstacleLevel
             pauseAction.action.Disable();
             confirmAction.action.Disable();
             LevelEvents.CheckpointActivated -= OnCheckpointActivated;
+            PlayerEvents.Hurt -= OnPlayerHurt;
+            ObstacleLevelEvents.PlayerFell -= OnPlayerFell;
         }
+
+        // Only traps hurt the Player here; the Death Zone kills without a hit, so falls aren't damage.
+        private void OnPlayerHurt(HitInfo hit) => damageTaken += hit.Damage;
+
+        private void OnPlayerFell() => falls++;
 
         private void OnCheckpointActivated(Checkpoint checkpoint) =>
             activeCheckpoint = System.Array.IndexOf(checkpoints, checkpoint);
@@ -205,13 +234,17 @@ namespace ObstacleLevel
 
         // Called by SequenceManager once the scene has loaded (spec: Start State). checkpoint = checkpoints index,
         // time = the level timer to start from (0 from the beginning).
-        public void StartLevel(int checkpoint, float time) =>
+        // TODO (Obstacle level save): stats are always 0 for now; once the Save File keeps them, start
+        // damageTaken / falls from stats.damageTaken / stats.falls here (like CombatLevelManager.StartLevel).
+        public void StartLevel(int checkpoint, float time, RunStats stats) =>
             StartAt(GetCheckpoint(checkpoint), time);
 
         private void StartAt(Checkpoint checkpoint, float time)
         {
             spawnCheckpoint = checkpoint;
             levelTime = Mathf.Max(0f, time);
+            damageTaken = 0;
+            falls = 0;
             activeCheckpoint = System.Array.IndexOf(checkpoints, checkpoint);
             stateMachine.EnterState(startState);
         }
@@ -442,7 +475,7 @@ namespace ObstacleLevel
         private void OnCompleteEnter()
         {
             Freeze(true);
-            levelUI.ShowComplete();
+            levelUI.ShowComplete(Results());
         }
 
         private void OnCompleteExit()
@@ -453,17 +486,27 @@ namespace ObstacleLevel
 
         private void CompleteTick(float dt)
         {
-            // Complete Screen: Space goes back to the Main Menu.
-            if (confirmAction.action.WasPressedThisFrame())
+            // Complete Screen: Space skips the results reveal, then goes back to the Main Menu.
+            if (confirmAction.action.WasPressedThisFrame() && !levelUI.SkipCompleteResults())
                 LevelTransitions.RaiseExitRequested();
         }
+
+        // The Complete Screen's rows, top to bottom: time, damage taken, falls.
+        private LevelResult[] Results() =>
+            new[]
+            {
+                timeGrades.Result(levelTime, isTime: true),
+                damageGrades.Result(damageTaken),
+                fallGrades.Result(falls),
+            };
 
         // ---------------- Save ----------------
 
         // Save Button on Pause / Fail Screen. Checkpoint = the active Checkpoint's number in checkpoints.
         private void OnSaveRequested()
         {
-            // TODO: overwrite the Save File with checkpoint activeCheckpoint for the Obstacle level.
+            // TODO: overwrite the Save File with checkpoint activeCheckpoint for the Obstacle level,
+            // with levelTime and new RunStats { damageTaken = damageTaken, falls = falls } (see SaveSystem's TODO).
             Debug.Log($"Save obstacle level at checkpoint {activeCheckpoint}");
         }
 

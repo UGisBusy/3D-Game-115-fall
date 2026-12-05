@@ -20,6 +20,9 @@ using UnityEngine.InputSystem;
 /// Pause / Fail Save Button: LevelEvents.SaveRequested (no state change).
 /// Level timer: runs only in Play, so it stops while paused, dying / dead and completing / complete.
 /// Retry keeps it running; it starts at 0 from the beginning, at the saved time on Load. Save stores it.
+/// Results on the Complete Screen, each graded A to D (see the Results header): time, damage taken,
+/// missed shots (fireballs that hit no Enemy or shield). Damage and misses count like the timer:
+/// Retry keeps them, Save stores them, Load goes on from the saved ones, Start resets them.
 ///
 /// Waves (run in Play): read from the WaveSet (Waves File); EnemySpawner places the enemies.
 /// One Wave at a time. When it is cleared (nothing alive, no group waiting), wait waveBreak sec, then start the next.
@@ -65,6 +68,19 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
     [SerializeField]
     private float waveBreak = 5f; // seconds between a cleared Wave and the next one
 
+    [Header("Results (Complete Screen)")]
+    [Tooltip("Level time in seconds.")]
+    [SerializeField]
+    private GradeScale timeGrades = new(150f, 210f, 300f);
+
+    [Tooltip("HP lost to Enemies.")]
+    [SerializeField]
+    private GradeScale damageGrades = new(0f, 2f, 4f);
+
+    [Tooltip("Fireballs that hit no Enemy or shield (a wall, the floor, or nothing).")]
+    [SerializeField]
+    private GradeScale missedShotGrades = new(2f, 5f, 10f);
+
     [Header("Debug")]
     [SerializeField]
     private string currentStateName;
@@ -98,6 +114,10 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
     // ---- Level timer (seconds), only runs in Play ----
     private float levelTime;
 
+    // ---- Results (Complete Screen) ----
+    private int damageTaken;
+    private int missedShots;
+
     // ---- Dying / Completing screen fade ----
     private float fadeTime;
     private int fadeStartFrame;
@@ -115,29 +135,40 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
     {
         SetActionEnabled(pauseAction, true);
         SetActionEnabled(confirmAction, true);
+        PlayerEvents.Hurt += OnPlayerHurt;
+        CombatEvents.ProjectileMissed += OnProjectileMissed;
     }
 
     private void OnDisable()
     {
         SetActionEnabled(pauseAction, false);
         SetActionEnabled(confirmAction, false);
+        PlayerEvents.Hurt -= OnPlayerHurt;
+        CombatEvents.ProjectileMissed -= OnProjectileMissed;
     }
+
+    private void OnPlayerHurt(HitInfo hit) => damageTaken += hit.Damage;
+
+    private void OnProjectileMissed() => missedShots++;
 
     private void Start()
     {
         // Normally SequenceManager calls StartLevel. Without it (scene played directly
         // in the editor) start on our own so the level can still be tested alone.
         if (!SequenceManager.IsRunning)
-            StartLevel(testCheckpoint, 0f);
+            StartLevel(testCheckpoint, 0f, default);
     }
 
     // Called by SequenceManager once the scene finished loading (spec: Start State).
     // checkpoint = Wave to start at (0-based), 0 = from the beginning.
     // time = the level timer to start from (0 from the beginning, the saved time on Load).
-    public void StartLevel(int checkpoint, float time)
+    // stats = the results' counts to start from (all 0 from the beginning, the saved ones on Load).
+    public void StartLevel(int checkpoint, float time, RunStats stats)
     {
         startWave = ClampWave(checkpoint);
         levelTime = Mathf.Max(0f, time);
+        damageTaken = Mathf.Max(0, stats.damageTaken);
+        missedShots = Mathf.Max(0, stats.missedShots);
         stateMachine.EnterState(startState);
     }
 
@@ -375,7 +406,7 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
         // Freeze the world (enemies, collectible spots, fireballs) behind the Level Complete Screen.
         Time.timeScale = 0f;
         SetPlayerInputEnabled(false);
-        levelUI.ShowComplete();
+        levelUI.ShowComplete(Results());
         Debug.Log("Combat level complete");
     }
 
@@ -388,23 +419,33 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
 
     private void CompleteTick(float dt)
     {
-        // Spec: press Enter to go back to Main Menu.
-        if (WasPressed(confirmAction))
+        // Space: skip the results reveal, then go back to the Main Menu.
+        if (WasPressed(confirmAction) && !levelUI.SkipCompleteResults())
             LevelTransitions.RaiseExitRequested();
     }
+
+    // The Complete Screen's rows, top to bottom: time, damage taken, missed shots.
+    private LevelResult[] Results() =>
+        new[]
+        {
+            timeGrades.Result(levelTime, isTime: true),
+            damageGrades.Result(damageTaken),
+            missedShotGrades.Result(missedShots),
+        };
 
     // ---------------- Save ----------------
 
     // Save Button on Pause / Fail Screen. Checkpoint = current Wave (the failed one when in Fail),
-    // with the level timer (stopped while on these screens).
+    // with the level timer (stopped while on these screens) and the results' counts.
     private void OnSaveRequested()
     {
         // The Wave in progress (the one to fight again on Load); after the last Wave, the last one.
         int checkpoint = Mathf.Clamp(currentWave, 0, Mathf.Max(TotalWaves - 1, 0));
-        SaveSystem.SaveCheckpoint(LevelId.Combat, checkpoint, levelTime);
+        var stats = new RunStats { damageTaken = damageTaken, missedShots = missedShots };
+        SaveSystem.SaveCheckpoint(LevelId.Combat, checkpoint, levelTime, stats);
         Debug.Log(
-            $"Saved combat level at Wave {checkpoint + 1}, time {LevelUIManager.FormatTime(levelTime)} "
-                + $"(profile {SaveSystem.SelectedProfile + 1})"
+            $"Saved combat level at Wave {checkpoint + 1}, time {LevelUIManager.FormatTime(levelTime)}, "
+                + $"damage {damageTaken}, missed shots {missedShots} (profile {SaveSystem.SelectedProfile + 1})"
         );
     }
 

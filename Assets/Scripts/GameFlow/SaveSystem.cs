@@ -9,10 +9,15 @@ using UnityEngine;
 /// Obstacle level: index in its Checkpoints list; Combat level: the Wave (0-based). -1 = nothing saved.
 /// With it, the level timer (seconds played) at the moment of saving; Load continues the timer from there.
 /// (Each level has a timer slot, but only the Combat level saves for now.)
+/// The Combat level also saves its results' counts (RunStats: damage taken, missed shots), so a loaded run
+/// is graded on the whole run.
+/// TODO (Obstacle level): add obstacleStats (damage taken, falls) like combatStats, set it in Profile.Set,
+/// return it in GetStats, and save / load it from ObstacleLevelManager and SequenceManager.ResumeStats.
 ///
 /// Used by:
-///  - CombatLevelManager: the Save button (Pause / Fail screen) saves the Wave in progress and the timer.
-///  - SequenceManager: Level Select's Load starts the Combat level at the saved Wave and time.
+///  - CombatLevelManager: the Save button (Pause / Fail screen) saves the Wave in progress, the timer and
+///    the counts.
+///  - SequenceManager: Level Select's Load starts the Combat level at the saved Wave, time and counts.
 ///  - MenuUIManager: the Combat Load button is greyed out when the selected profile has no Combat save.
 ///  - UISystem.SaveLoadMenu: the profile cards (select, reset, progress).
 /// The Obstacle level isn't on it yet (its Save button only logs; its Load uses SequenceManager's Resume Checkpoint).
@@ -32,23 +37,33 @@ public static class SaveSystem
         public float obstacleTime;
         public float combatTime;
 
+        // the results' counts when saved (missing in older files: all 0)
+        public RunStats combatStats;
+
+        // TODO (Obstacle level): public RunStats obstacleStats; (damageTaken, falls)
+
         public int Get(LevelId level) =>
             level == LevelId.Obstacle ? obstacleCheckpoint : combatCheckpoint;
 
         public float GetTime(LevelId level) =>
             level == LevelId.Obstacle ? obstacleTime : combatTime;
 
-        public void Set(LevelId level, int checkpoint, float time)
+        // Only the Combat level keeps stats for now.
+        public RunStats GetStats(LevelId level) => level == LevelId.Combat ? combatStats : default; // TODO (Obstacle level): obstacleStats
+
+        public void Set(LevelId level, int checkpoint, float time, RunStats stats)
         {
             if (level == LevelId.Obstacle)
             {
                 obstacleCheckpoint = checkpoint;
                 obstacleTime = time;
+                // TODO (Obstacle level): obstacleStats = stats;
             }
             else
             {
                 combatCheckpoint = checkpoint;
                 combatTime = time;
+                combatStats = stats;
             }
         }
     }
@@ -98,12 +113,13 @@ public static class SaveSystem
 
     // ---------- for the levels ----------
 
-    // time: the level timer (seconds) at the moment of saving
-    public static void SaveCheckpoint(LevelId level, int checkpoint, float time)
+    // time: the level timer (seconds) at the moment of saving; stats: the results' counts so far
+    // (only the Combat level keeps them for now)
+    public static void SaveCheckpoint(LevelId level, int checkpoint, float time, RunStats stats)
     {
         int profile = SelectedProfile;
         Profile data = Load(profile);
-        data.Set(level, checkpoint, time);
+        data.Set(level, checkpoint, time, stats);
         Save(profile, data);
     }
 
@@ -115,6 +131,13 @@ public static class SaveSystem
     {
         Profile data = Load(SelectedProfile);
         return data.Get(level) < 0 ? 0f : Mathf.Max(0f, data.GetTime(level));
+    }
+
+    // The saved results' counts; all 0 when nothing is saved for this level (always for Obstacle, for now)
+    public static RunStats GetStats(LevelId level)
+    {
+        Profile data = Load(SelectedProfile);
+        return data.Get(level) < 0 ? default : data.GetStats(level);
     }
 
     private static string PathOf(int profile) =>

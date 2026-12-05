@@ -12,7 +12,18 @@ Survive all 6 enemy Waves in the arena. When the last Wave is cleared, the **Sta
 - Dying: the Fail screen's background darkens while the death effect plays (**Fail Fade Duration** on `LevelUIManager`), then Fail. The dead Player stops where it died (no falling). Space skips it.
 - Completing: the same for the Complete screen while the Star effect plays (**Complete Fade Duration**), then Complete. The Player stops where it touched the Star. Space skips it.
 - Pause / Fail / Complete: the shared `LevelUIManager` screens.
+- Complete: the results board plays (see Complete screen results below). The first Space skips it to the end, the next one goes back to the Main Menu.
 - Exit: back to the Main Menu.
+
+Complete screen results (rows of the Complete screen's **Results** board, graded on **Results (Complete Screen)** in `CombatLevelManager`):
+| Row | Counts | Default grades (at or below: A / B / C, more: D) |
+| --- | --- | --- |
+| TIME | The level timer | 2:30 / 3:30 / 5:00 |
+| DAMAGE TAKEN | HP lost to Enemies (`PlayerEvents.Hurt`) | 0 / 2 / 4 |
+| MISSED SHOTS | Fireballs that hit no Enemy or shield: a wall, the floor, or nothing before they time out (`CombatEvents.ProjectileMissed`). Fireballs removed by a respawn don't count | 2 / 5 / 10 |
+
+- Damage and missed shots count like the timer: Retry keeps them, Start resets them, Save stores them (`RunStats` in the profile) and Load goes on from them.
+- See the Obstacle spec's Complete screen results for the board, the star rating and the animation (shared `LevelResultsScreen`).
 
 Waves:
 - Read from the Waves File. `EnemySpawner` places the enemies.
@@ -25,8 +36,8 @@ Retry (Fail screen):
 
 Checkpoint = Wave number:
 - Start from Checkpoint starts at that Wave (`StartLevel(wave, time)`). Played directly in the editor: **Test Checkpoint**.
-- Save button (Pause / Fail screen): saves the Wave in progress and the level timer into the selected profile (`SaveSystem`, 3 profiles chosen in the Main Menu's Load page).
-- Level Select's Load starts at the saved Wave and time; it is greyed out when the selected profile has no Combat save.
+- Save button (Pause / Fail screen): saves the Wave in progress, the level timer and the results' counts (damage taken, missed shots) into the selected profile (`SaveSystem`, 3 profiles chosen in the Main Menu's Load page).
+- Level Select's Load starts at the saved Wave, time and counts; it is greyed out when the selected profile has no Combat save.
 
 Level timer (the HUD's **Timer** label, top middle, set as `LevelUIManager`'s **Timer Text**):
 - Runs only in Play, so it stops while paused, dying / dead and completing / complete. Retry keeps it running.

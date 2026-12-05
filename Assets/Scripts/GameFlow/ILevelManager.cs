@@ -12,5 +12,9 @@ public interface ILevelManager
     /// The level timer to start from (seconds): 0 when starting from the beginning,
     /// the saved time when starting from a saved checkpoint (Load).
     /// </param>
-    void StartLevel(int checkpoint, float time);
+    /// <param name="stats">
+    /// The results' counts to start from (damage taken ...): all 0 when starting from the beginning,
+    /// the saved ones on Load (Combat only for now).
+    /// </param>
+    void StartLevel(int checkpoint, float time, RunStats stats);
 }

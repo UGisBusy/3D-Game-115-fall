@@ -29,7 +29,11 @@ public static class MenuEvents
     // so listeners can store the chosen level before the state transition happens.
     public static event Action<LevelId, bool> LevelStartRequested;
     private static event Action levelStartTransition; // no-arg version for Link
-    public static event Action CharacterSelectRequested;
+
+    // ---------- Character Select Menu ----------
+    // (character index). Raised before CharacterConfirmedWrapper fires, like LevelStartRequested.
+    public static event Action<int> CharacterConfirmed;
+    private static event Action characterConfirmedTransition; // no-arg version for Link
 
     // ---------- Save Load Menu ----------
     public static event Action<int> SaveFileSelected; // save file index
@@ -57,13 +61,6 @@ public static class MenuEvents
             Unsubscribe = h => SettingsRequested -= h,
         };
 
-    public static EventWrapper CharacterSelectRequestedWrapper { get; } =
-        new EventWrapper
-        {
-            Subscribe = h => CharacterSelectRequested += h,
-            Unsubscribe = h => CharacterSelectRequested -= h,
-        };
-
     public static EventWrapper ExitRequestedWrapper { get; } =
         new EventWrapper
         {
@@ -85,6 +82,13 @@ public static class MenuEvents
             Unsubscribe = h => levelStartTransition -= h,
         };
 
+    public static EventWrapper CharacterConfirmedWrapper { get; } =
+        new EventWrapper
+        {
+            Subscribe = h => characterConfirmedTransition += h,
+            Unsubscribe = h => characterConfirmedTransition -= h,
+        };
+
     // ---------- Raise ----------
     public static void RaisePlayRequested() => PlayRequested?.Invoke();
 
@@ -96,12 +100,16 @@ public static class MenuEvents
 
     public static void RaiseBackRequested() => BackRequested?.Invoke();
 
-    public static void RaiseCharacterSelectRequested() => CharacterSelectRequested?.Invoke();
-
     public static void RaiseLevelStartRequested(LevelId level, bool fromCheckpoint)
     {
         LevelStartRequested?.Invoke(level, fromCheckpoint);
         levelStartTransition?.Invoke();
+    }
+
+    public static void RaiseCharacterConfirmed(int character)
+    {
+        CharacterConfirmed?.Invoke(character);
+        characterConfirmedTransition?.Invoke();
     }
 
     public static void RaiseSaveFileSelected(int index) => SaveFileSelected?.Invoke(index);
@@ -119,7 +127,8 @@ public static class MenuEvents
         BackRequested = null;
         LevelStartRequested = null;
         levelStartTransition = null;
-        CharacterSelectRequested = null;
+        CharacterConfirmed = null;
+        characterConfirmedTransition = null;
         SaveFileSelected = null;
         SaveFileDeleted = null;
     }

@@ -55,8 +55,10 @@ public class SequenceManager : MonoBehaviour
         // backAction is only enabled while in a menu state
         backAction.action.performed += OnBackPerformed;
 
-        // raised right before LevelStartRequestedWrapper moves us into gameState
+        // raised right before LevelStartRequestedWrapper moves us into characterSelectState
         MenuEvents.LevelStartRequested += OnLevelStartRequested;
+        // raised right before CharacterConfirmedWrapper moves us into gameState
+        MenuEvents.CharacterConfirmed += OnCharacterConfirmed;
     }
 
     private void Start()
@@ -81,6 +83,10 @@ public class SequenceManager : MonoBehaviour
     // true when the level was started with Load: it restores the rest of its save (e.g. the Obstacle level's Crystals)
     public static bool FromSave { get; private set; }
 
+    // The character chosen in Character Select (0 when a level is played directly), shown by PlayerAnimator.
+    // Only kept while the game runs, not in the save file.
+    public static int Character { get; private set; }
+
     public static void RegisterLevelManager(ILevelManager manager) => levelManager = manager;
 
     public static void UnregisterLevelManager(ILevelManager manager)
@@ -97,6 +103,7 @@ public class SequenceManager : MonoBehaviour
         backAction.action.performed -= OnBackPerformed;
         backAction.action.Disable();
         MenuEvents.LevelStartRequested -= OnLevelStartRequested;
+        MenuEvents.CharacterConfirmed -= OnCharacterConfirmed;
         instance = null;
     }
 
@@ -108,6 +115,8 @@ public class SequenceManager : MonoBehaviour
         FromSave = fromCheckpoint;
         selectedCheckpoint = fromCheckpoint ? ResumeCheckpoint(level) : 0;
     }
+
+    private void OnCharacterConfirmed(int character) => Character = character;
 
     // Where Load (Start From Checkpoint) starts: the selected profile's save for the level (nothing saved: from the start).
     private int ResumeCheckpoint(LevelId level) => Mathf.Max(0, SaveSystem.GetCheckpoint(level));
@@ -128,15 +137,15 @@ public class SequenceManager : MonoBehaviour
         mainMenuState.AddLink(new Link(exitState, MenuEvents.ExitRequestedWrapper));
         mainMenuState.AddLink(new Link(exitState, MenuEvents.BackRequestedWrapper));
 
-        levelSelectState.AddLink(new Link(gameState, MenuEvents.LevelStartRequestedWrapper));
-        levelSelectState.AddLink(new Link(mainMenuState, MenuEvents.BackRequestedWrapper));
+        // Play / Load picks the level first, then the character
         levelSelectState.AddLink(
-            new Link(characterSelectState, MenuEvents.CharacterSelectRequestedWrapper)
+            new Link(characterSelectState, MenuEvents.LevelStartRequestedWrapper)
         );
+        levelSelectState.AddLink(new Link(mainMenuState, MenuEvents.BackRequestedWrapper));
 
         saveLoadState.AddLink(new Link(mainMenuState, MenuEvents.BackRequestedWrapper));
 
-        // Back (ESC) cancels, Confirm saves then goes Back too (UISystem.CharacterSelectMenu)
+        characterSelectState.AddLink(new Link(gameState, MenuEvents.CharacterConfirmedWrapper));
         characterSelectState.AddLink(new Link(levelSelectState, MenuEvents.BackRequestedWrapper));
 
         settingsState.AddLink(new Link(mainMenuState, MenuEvents.BackRequestedWrapper));

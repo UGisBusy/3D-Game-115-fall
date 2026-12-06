@@ -17,7 +17,7 @@ namespace PlayerSystem
     ///   (charging itself just walks).
     ///   Blink: while the Player has invincibility time (after hurt / spawn / a bounce; not the dash) the
     ///   character switches between normal and faded (Faded Alpha) every Blink Interval.
-    /// Characters: the save profile's character (UISystem.CharacterSelectMenu) is shown and animated, the others are turned off.
+    /// Characters: the one chosen in Character Select (SequenceManager.Character) is shown and animated, the others are turned off.
     /// The Animator must not apply root motion: the PlayerMotor moves the Player.
     /// Put it on the Player root, next to the PlayerMotor.
     /// </summary>
@@ -114,12 +114,7 @@ namespace PlayerSystem
             if (characters == null || characters.Length == 0)
                 throw new System.NullReferenceException("Player Animator has no characters");
 
-            // clamped: a save may hold a character that was removed since
-            int chosen = Mathf.Clamp(
-                SaveSystem.Load(SaveSystem.SelectedProfile).character,
-                0,
-                characters.Length - 1
-            );
+            int chosen = SequenceManager.Character;
 
             for (int i = 0; i < characters.Length; i++)
             {

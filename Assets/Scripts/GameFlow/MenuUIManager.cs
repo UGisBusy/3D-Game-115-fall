@@ -42,12 +42,12 @@ public class MenuUIManager : MonoBehaviour
     [SerializeField]
     private Button LevelSelectBackButton;
 
-    [SerializeField]
-    private Button CharacterSelectButton;
-
     [Header("Character Select Menu")]
     [SerializeField]
     private GameObject CharacterSelectPanel;
+
+    [SerializeField]
+    private Button CharacterSelectBackButton;
 
     [Header("Save Load Menu")]
     [SerializeField]
@@ -106,11 +106,6 @@ public class MenuUIManager : MonoBehaviour
                 "Menu UI Manager has no Level Select Back Button"
             );
 
-        if (CharacterSelectButton == null)
-            throw new System.NullReferenceException(
-                "Menu UI Manager has no Character Select Button"
-            );
-
         // Save Load Menu UI elements checks
         if (SaveLoadPanel == null)
             throw new System.NullReferenceException("Menu UI Manager has no Save Load Panel");
@@ -122,6 +117,11 @@ public class MenuUIManager : MonoBehaviour
         if (CharacterSelectPanel == null)
             throw new System.NullReferenceException(
                 "Menu UI Manager has no Character Select Panel"
+            );
+
+        if (CharacterSelectBackButton == null)
+            throw new System.NullReferenceException(
+                "Menu UI Manager has no Character Select Back Button"
             );
 
         // Settings Menu UI elements checks
@@ -157,7 +157,9 @@ public class MenuUIManager : MonoBehaviour
         CombatStartButton.onClick.AddListener(OnCombatStartClicked);
         CombatResumeButton.onClick.AddListener(OnCombatResumeClicked);
         LevelSelectBackButton.onClick.AddListener(MenuEvents.RaiseBackRequested);
-        CharacterSelectButton.onClick.AddListener(MenuEvents.RaiseCharacterSelectRequested);
+
+        // Character Select Menu (its cards and Confirm are UISystem.CharacterSelectMenu's)
+        CharacterSelectBackButton.onClick.AddListener(MenuEvents.RaiseBackRequested);
 
         // Save Load Menu
         SaveLoadBackButton.onClick.AddListener(MenuEvents.RaiseBackRequested);

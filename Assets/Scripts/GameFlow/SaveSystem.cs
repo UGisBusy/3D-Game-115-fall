@@ -15,7 +15,6 @@ using UnityEngine;
 ///  - SequenceManager: Level Select's Load starts a level at the saved wave or checkpoint.
 ///  - MenuUIManager: a level's Load button is greyed out when the selected profile has no save for it.
 ///  - UISystem.SaveLoadMenu: the profile cards (select, reset, progress).
-///  - UISystem.CharacterSelectMenu: saves the chosen character; PlayerSystem.PlayerAnimator shows it in the levels.
 /// </summary>
 public static class SaveSystem
 {
@@ -36,9 +35,6 @@ public static class SaveSystem
 
         // Obstacle level: DayNightCycle's time, so the sky is the same after Load (0 = full day)
         public float obstacleSkyTime;
-
-        // The chosen character, its index in the Character Select Menu (0 = Unity-Chan, 1 = Misaki, 2 = UTC)
-        public int character;
 
         public int Get(LevelId level) =>
             level == LevelId.Obstacle ? obstacleCheckpoint : combatCheckpoint;

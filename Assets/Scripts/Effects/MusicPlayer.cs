@@ -7,10 +7,10 @@ namespace EffectSystem
     /// The scene's music, at the Music volume of GameSettings.
     /// It ignores AudioListener.volume (the Sound volume), so the Sound and Music sliders don't change each other.
     /// It waits while the game is paused (AudioListener.pause).
-    /// Obstacle Level exclusive: with a Day Night Cycle. The start clip is the day music, and the music will change in the day/night:
-    ///   Change Delay after full day   -> Night Music (the sky is getting dark)
-    ///   Change Delay after full night -> Day Music (the sky is getting bright)
-    ///   Day Night Cycle turned off    -> Star Music, for good (the Star's golden sky)
+    /// Obstacle Level exclusive: with a Day Night Cycle. The start clip is the day music, and the music changes with the sky:
+    ///   the sky has changed to night -> Night Music
+    ///   the sky has changed to day   -> Day Music
+    ///   Day Night Cycle turned off   -> Star Music
     /// If no need change music: add the music clip to the AudioSource, leave Day Night Cycle, Night Music and Star Music empty.
     /// The old clip fades out and the new one fades in. Without a Day Night Cycle the one clip just loops.
     /// This will be putted on AudioSource with the music clip, Loop and Play On Awake on.
@@ -28,11 +28,6 @@ namespace EffectSystem
         [Tooltip("Golden Sky music that plays when the star is revealed.")]
         [SerializeField]
         private AudioClip starMusic;
-
-        [Tooltip("Seconds after full day / full night that the music changes.")]
-        [SerializeField]
-        [Min(0f)]
-        private float changeDelay = 180f;
 
         [Tooltip("Time for transition between music clips.")]
         [SerializeField]
@@ -108,16 +103,11 @@ namespace EffectSystem
                 return starMusic;
             }
 
-            // Time since the last change to Night Music: the first ChangeTime of each day + night is night.
-            // Before the first change it is negative, which Repeat turns into the day half.
-            float time = Mathf.Repeat(
-                dayNightCycle.CycleTime - changeDelay,
-                2f * dayNightCycle.ChangeTime
-            );
-            if (time < dayNightCycle.ChangeTime) // after the sky got dark
+            if (dayNightCycle.IsNightSky) // changes with the sky
             {
                 return nightMusic;
             }
+
             return dayMusic;
         }
 

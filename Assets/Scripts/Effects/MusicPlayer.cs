@@ -6,7 +6,7 @@ namespace EffectSystem
     /// <summary>
     /// The scene's music, at the Music volume of GameSettings.
     /// It ignores AudioListener.volume (the Sound volume), so the Sound and Music sliders don't change each other.
-    /// It waits while the game is paused (AudioListener.pause).
+    /// While the game is paused (Pause, Fail and Complete screens) it keeps playing, quieter (Paused Volume).
     /// Obstacle Level exclusive: with a Day Night Cycle. The start clip is the day music, and the music changes with the sky:
     ///   the sky has changed to night -> Night Music
     ///   the sky has changed to day   -> Day Music
@@ -34,14 +34,21 @@ namespace EffectSystem
         [Min(0.01f)]
         private float fadeTime = 2f;
 
+        [Tooltip("Music volume while the game is paused (1 = as loud as playing).")]
+        [SerializeField]
+        [Range(0f, 1f)]
+        private float pausedVolume = 0.35f;
+
         private AudioSource source;
         private AudioClip dayMusic;
         private float fade = 1f; // 0 = silent, 1 = full Music volume
+        private bool paused; // the game was frozen (Time.timeScale 0) last frame
 
         private void Awake()
         {
             source = GetComponent<AudioSource>();
             source.ignoreListenerVolume = true;
+            source.ignoreListenerPause = true; // keeps playing when the level pauses every sound
             dayMusic = source.clip;
 
             if (dayNightCycle != null && (nightMusic == null || starMusic == null))
@@ -63,9 +70,16 @@ namespace EffectSystem
             GameSettings.Changed -= Apply;
         }
 
-        // Time.deltaTime, so a fade waits while the game is paused, like the music.
+        // Time.deltaTime, so a clip change waits while the game is paused.
         private void Update()
         {
+            bool frozen = Time.timeScale == 0f; // the level froze for its Pause, Fail or Complete screen
+            if (frozen != paused) // quieter while paused
+            {
+                paused = frozen;
+                Apply();
+            }
+
             if (dayNightCycle == null)
             {
                 return; // no day/night cycle
@@ -113,7 +127,13 @@ namespace EffectSystem
 
         private void Apply() // Music volume, ignoring AudioListener.volume (Sound volume)
         {
-            source.volume = GameSettings.MusicLevel * fade;
+            float volume = GameSettings.MusicLevel * fade;
+            if (paused)
+            {
+                volume *= pausedVolume;
+            }
+
+            source.volume = volume;
         }
     }
 }

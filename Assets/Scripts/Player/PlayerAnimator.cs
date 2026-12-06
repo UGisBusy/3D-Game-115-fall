@@ -17,15 +17,18 @@ namespace PlayerSystem
     ///   (charging itself just walks).
     ///   Blink: while the Player has invincibility time (after hurt / spawn / a bounce; not the dash) the
     ///   character switches between normal and faded (Faded Alpha) every Blink Interval.
+    /// Characters: the one chosen in Character Select (SequenceManager.Character) is shown and animated, the others are turned off.
     /// The Animator must not apply root motion: the PlayerMotor moves the Player.
     /// Put it on the Player root, next to the PlayerMotor.
     /// </summary>
     [RequireComponent(typeof(PlayerMotor))]
     public class PlayerAnimator : MonoBehaviour
     {
-        [Tooltip("The character model's Animator (a child of the Player).")]
+        [Tooltip(
+            "The characters' Animators (a child of the Player), in the Character Select Menu's order."
+        )]
         [SerializeField]
-        private Animator animator;
+        private Animator[] characters;
 
         [Tooltip(
             "Player speed (m/s) at which the run plays at its normal rate. Usually the Motor's Move Speed."
@@ -86,6 +89,7 @@ namespace PlayerSystem
         private float fadedAlpha = 0.35f;
 
         private Player player;
+        private Animator animator; // the chosen character's Animator
         private Renderer[] characterRenderers = System.Array.Empty<Renderer>();
         private Material[][] normalMaterials = System.Array.Empty<Material[]>();
         private Material[][] fadedMaterials; // made on the first blink
@@ -107,15 +111,28 @@ namespace PlayerSystem
             motor = GetComponent<PlayerMotor>();
             bow = GetComponent<BowAbility>();
             player = GetComponent<Player>();
-            if (animator == null)
-                animator = GetComponentInChildren<Animator>();
-            if (animator != null)
+            if (characters == null || characters.Length == 0)
+                throw new System.NullReferenceException("Player Animator has no characters");
+
+            int chosen = SequenceManager.Character;
+
+            for (int i = 0; i < characters.Length; i++)
             {
-                animator.applyRootMotion = false;
-                characterRenderers = animator.GetComponentsInChildren<Renderer>(true);
-                normalMaterials = new Material[characterRenderers.Length][];
-                for (int i = 0; i < characterRenderers.Length; i++)
-                    normalMaterials[i] = characterRenderers[i].sharedMaterials;
+                if (characters[i] == null)
+                    throw new System.NullReferenceException(
+                        "Player Animator has an empty character"
+                    );
+
+                characters[i].gameObject.SetActive(i == chosen);
+            }
+
+            animator = characters[chosen];
+            animator.applyRootMotion = false;
+            characterRenderers = animator.GetComponentsInChildren<Renderer>(true);
+            normalMaterials = new Material[characterRenderers.Length][];
+            for (int i = 0; i < characterRenderers.Length; i++)
+            {
+                normalMaterials[i] = characterRenderers[i].sharedMaterials;
             }
         }
 
@@ -200,15 +217,13 @@ namespace PlayerSystem
         // a quick hand raise on the upper body layer
         private void OnArrowFired(Vector3 position, Vector3 direction)
         {
-            if (animator != null && bow != null && bow.isActiveAndEnabled)
+            if (bow != null && bow.isActiveAndEnabled)
                 animator.SetTrigger(FireId);
         }
 
         private void Update()
         {
             UpdateBlink();
-            if (animator == null)
-                return;
 
             // Own movement only: riding a moving platform without input plays idle, not run.
             Vector3 velocity = motor.OwnVelocity;

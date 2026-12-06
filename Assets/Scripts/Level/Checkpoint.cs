@@ -6,8 +6,8 @@ namespace LevelSystem
 {
     /// <summary>
     /// Respawn location in the level, shown by a flag. Notices the Player's touch and shows whether it is active:
-    ///   Inactive -> the flag's cloth (and its minimap icon) is inactiveColor
-    ///   Active   -> both turn activeColor
+    ///   Inactive -> the flag's cloth, its glow and its minimap icon are inactiveColor
+    ///   Active   -> all three turn activeColor
     /// The Player respawns at this object's position and rotation.
     /// </summary>
     [RequireComponent(typeof(BoxCollider), typeof(MinimapIcon))]
@@ -22,6 +22,10 @@ namespace LevelSystem
         [Tooltip("The flag's cloth. Only it changes color, not the pole.")]
         [SerializeField]
         private Renderer cloth;
+
+        [Tooltip("A light by the cloth, so the flag's color also shows on the ground around it.")]
+        [SerializeField]
+        private Light glow;
 
         private MinimapIcon mapIcon;
 
@@ -69,6 +73,7 @@ namespace LevelSystem
             }
 
             cloth.material.color = color;
+            glow.color = color;
             mapIcon.Color = color;
         }
     }

@@ -10,6 +10,7 @@ namespace ObstacleLevel
     /// Pressed when the Player or one box covers at least pressThreshold of the pad, seen from above
     /// (its collider is the pad). Touching the edge does nothing.
     /// To walk through the Gate, the Player has to leave a box on the plate.
+    /// Pressed at the start (a box Load put on it) -> the Gate is open at once, without moving.
     /// </summary>
     [RequireComponent(typeof(Collider))]
     public class PressurePlate : MonoBehaviour
@@ -26,6 +27,7 @@ namespace ObstacleLevel
 
         private Collider area;
         private bool isPressed;
+        private bool hasChecked; // the first check sets the Gate at once
 
         private void Awake()
         {
@@ -38,6 +40,8 @@ namespace ObstacleLevel
         private void FixedUpdate()
         {
             bool pressed = IsPressed();
+            bool first = !hasChecked;
+            hasChecked = true;
 
             if (pressed == isPressed)
             {
@@ -45,7 +49,7 @@ namespace ObstacleLevel
             }
 
             isPressed = pressed;
-            gate.SetOpen(pressed);
+            gate.SetOpen(pressed, instant: first);
         }
 
         // Pressed when the Player or one box covers enough of the pad.

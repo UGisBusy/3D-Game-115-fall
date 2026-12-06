@@ -194,9 +194,12 @@ namespace CameraSystem
         private void HandleRotation()
         {
             // Mouse delta is already "per frame", so no Time.deltaTime here.
-            Vector2 delta = lookAction.action.ReadValue<Vector2>() * mouseSensitivity;
+            // Settings (GameSettings) scale the sensitivity and can flip the invert.
+            Vector2 delta =
+                lookAction.action.ReadValue<Vector2>()
+                * (mouseSensitivity * GameSettings.Current.mouseSensitivity);
             yaw = Mathf.Repeat(yaw + delta.x, 360f);
-            pitch += invertY ? delta.y : -delta.y;
+            pitch += invertY != GameSettings.Current.invertY ? delta.y : -delta.y;
             pitch = Mathf.Clamp(pitch, minXRotation, maxXRotation);
         }
 

@@ -37423,8 +37423,8 @@ MonoBehaviour:
   dayNightCycle: {fileID: 1819348686}
   nightMusic: {fileID: 8300000, guid: 517dc49b88d3663419f9bf152b78f261, type: 3}
   starMusic: {fileID: 8300000, guid: 42cdf94170004e659cd4ba77161f181d, type: 3}
-  changeDelay: 180
   fadeTime: 2
+  pausedVolume: 0.35
 --- !u!82 &448434988
 AudioSource:
   m_ObjectHideFlags: 0
@@ -147804,6 +147804,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ObstacleLevel.DayNightCycle
   changeTime: 210
+  skyChangeDelay: 180
+  skyFadeTime: 20
+  nightSwitchTime: 15
   nightSunColor: {r: 0.45, g: 0.55, b: 0.85, a: 1}
   nightSunIntensity: 0.25
   nightAmbient: 0.4

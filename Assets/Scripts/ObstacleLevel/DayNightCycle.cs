@@ -4,10 +4,9 @@ namespace ObstacleLevel
 {
     /// <summary>
     /// Scene effect. Day and night take turns in the obstacle level:
-    ///   Day -> Night -> the sun and ambient light dim over changeTime
-    ///   Night -> Day -> the same way back, and so on
-    ///   Sky          -> stays the day or the night sky, and changes Sky Change Delay after full day / full night,
-    ///                   over Sky Fade Time, so the change is short.
+    ///   Day -> Night -> Sky Change Delay after full day, the sky changes to the night sky over Sky Fade Time,
+    ///                   and the sun and ambient light dim with it, so the scene only gets dark with the sky
+    ///   Night -> Day -> the same way back, Sky Change Delay after full night, and so on
     ///   Disabled     -> back to day (ObstacleLevelManager does this when the Star appears and the sky turns to sunset)
     /// The level's sky must use the Skybox/Blend Cubemaps shader (DayNightSky material). Its global _Blend is which sky shows,
     /// and its global _SunDirection (this light's) is where the night sky sweeps in from the other side.
@@ -31,10 +30,15 @@ namespace ObstacleLevel
         [Min(0f)]
         private float skyChangeDelay = 180f;
 
-        [Tooltip("Seconds the sky takes to change.")]
+        [Tooltip("Time the sky takes to change.")]
         [SerializeField]
         [Min(0.01f)]
         private float skyFadeTime = 20f;
+
+        [Tooltip("Time that the sky starts changing, then the music and the lanterns switch.")]
+        [SerializeField]
+        [Min(0f)]
+        private float nightSwitchTime = 15f;
 
         [SerializeField]
         private Color nightSunColor = new(0.45f, 0.55f, 0.85f);
@@ -51,18 +55,19 @@ namespace ObstacleLevel
         private Color daySunColor;
         private float daySunIntensity;
         private float dayAmbient;
+        private bool night = true; // what the lanterns show: on, as saved in their prefab
 
         // Seconds since the cycle started at full day.
         public float CycleTime { get; set; }
 
-        // This will be true once the sky has fully changed to night, until it has fully changed back to day
-        // Then the EffectSystem.MusicPlayer follows it
+        // This will be true from Night Switch Time into the sky's change to night, until the same point of its change
+        // back to day. Then the EffectSystem.MusicPlayer follows it, and the lanterns (ObstacleLevelEvents.NightChanged)
         public bool IsNightSky
         {
             get
             {
                 float time = SkyTime();
-                return time >= skyFadeTime && time < changeTime + skyFadeTime;
+                return time >= nightSwitchTime && time < changeTime + nightSwitchTime;
             }
         }
 
@@ -78,12 +83,23 @@ namespace ObstacleLevel
         private void Update()
         {
             CycleTime += Time.deltaTime;
-            Show(Mathf.PingPong(CycleTime / changeTime, 1f), SkyBlend()); // light: 0 -> 1 in changeTime, then back to 0
+            Show(SkyBlend()); // the sky and the light change together
+            SetNight(IsNightSky);
         }
 
         private void OnDisable()
         {
-            Show(0f, 0f);
+            Show(0f);
+            SetNight(false); // the Star's sky has day light
+        }
+
+        private void SetNight(bool isNight) // tells the lanterns when IsNightSky switches
+        {
+            if (isNight != night)
+            {
+                night = isNight;
+                ObstacleLevelEvents.RaiseNightChanged(night);
+            }
         }
 
         // Seconds since the sky last started changing to night: the first changeTime of each day + night is the
@@ -105,10 +121,10 @@ namespace ObstacleLevel
             return 1f - Mathf.SmoothStep(0f, 1f, (time - changeTime) / skyFadeTime);
         }
 
-        // night: 0 = full day, 1 = full night light. sky: the skybox's _Blend.
-        private void Show(float night, float sky)
+        // night: 0 = full day, 1 = full night (the skybox's _Blend and the light).
+        private void Show(float night)
         {
-            Shader.SetGlobalFloat(BlendId, sky);
+            Shader.SetGlobalFloat(BlendId, night);
             sun.color = Color.Lerp(daySunColor, nightSunColor, night);
             sun.intensity = Mathf.Lerp(daySunIntensity, nightSunIntensity, night);
             RenderSettings.ambientIntensity = Mathf.Lerp(dayAmbient, nightAmbient, night);

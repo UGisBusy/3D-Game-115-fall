@@ -13918,8 +13918,8 @@ MonoBehaviour:
   dayNightCycle: {fileID: 0}
   nightMusic: {fileID: 0}
   starMusic: {fileID: 0}
-  changeDelay: 180
   fadeTime: 2
+  pausedVolume: 0.35
 --- !u!82 &572306165
 AudioSource:
   m_ObjectHideFlags: 0
@@ -13931,7 +13931,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: 1bc22466487a83244b0bf5240a1894fa, type: 3}
   m_PlayOnAwake: 1
   m_Volume: 1
   m_Pitch: 1

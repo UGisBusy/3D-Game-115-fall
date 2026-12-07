@@ -6,28 +6,31 @@ namespace LevelSystem
 {
     /// <summary>
     /// Respawn location in the level, shown by a flag. Notices the Player's touch and shows whether it is active:
-    ///   Inactive -> the flag's cloth, its glow and its minimap icon are inactiveColor
-    ///   Active   -> all three turn activeColor
+    ///   Inactive -> the flag's cloth, its fireflies and its minimap icon are inactiveColor
+    ///   Active   -> all three turn activeColor (the fireflies already flying too, at once)
     /// The Player respawns at this object's position and rotation.
     /// </summary>
     [RequireComponent(typeof(BoxCollider), typeof(MinimapIcon))]
     public class Checkpoint : MonoBehaviour
     {
         [SerializeField]
-        private Color inactiveColor = new(0.85f, 0.15f, 0.15f);
+        private Color inactiveColor = new(0.85f, 0.15f, 0.15f); // the flag's cloth, its fireflies and its minimap icon are this color when inactive (red)
 
         [SerializeField]
-        private Color activeColor = Color.green;
+        private Color activeColor = Color.green; // the flag's cloth, its fireflies and its minimap icon are this color when active (green)
 
         [Tooltip("The flag's cloth. Only it changes color, not the pole.")]
         [SerializeField]
         private Renderer cloth;
 
-        [Tooltip("A light by the cloth, so the flag's color also shows on the ground around it.")]
+        [Tooltip(
+            "Fireflies around the flag, in the flag's color. Their lights take their color too."
+        )]
         [SerializeField]
-        private Light glow;
+        private ParticleSystem fireflies;
 
         private MinimapIcon mapIcon;
+        private ParticleSystem.Particle[] flying; // the fireflies already out, recolored when the state changes
 
         private bool isActive = false;
 
@@ -35,6 +38,15 @@ namespace LevelSystem
         {
             GetComponent<BoxCollider>().isTrigger = true; // the Player walks through it
             mapIcon = GetComponent<MinimapIcon>();
+
+            if (cloth == null || fireflies == null)
+            {
+                throw new System.NullReferenceException(
+                    "Checkpoint is missing its cloth or fireflies"
+                );
+            }
+
+            flying = new ParticleSystem.Particle[fireflies.main.maxParticles];
             isActive = false;
             ShowState();
         }
@@ -73,8 +85,18 @@ namespace LevelSystem
             }
 
             cloth.material.color = color;
-            glow.color = color;
             mapIcon.Color = color;
+
+            ParticleSystem.MainModule main = fireflies.main;
+            main.startColor = color; // the next fireflies
+            int count = fireflies.GetParticles(flying);
+            
+            for (int i = 0; i < count; i++) // the ones already flying
+            {
+                flying[i].startColor = color;
+            }
+
+            fireflies.SetParticles(flying, count);
         }
     }
 }

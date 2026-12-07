@@ -90,7 +90,7 @@ namespace LevelSystem
             ParticleSystem.MainModule main = fireflies.main;
             main.startColor = color; // the next fireflies
             int count = fireflies.GetParticles(flying);
-            
+
             for (int i = 0; i < count; i++) // the ones already flying
             {
                 flying[i].startColor = color;

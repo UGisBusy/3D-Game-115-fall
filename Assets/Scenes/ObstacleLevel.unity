@@ -98419,6 +98419,8 @@ MonoBehaviour:
     jumpVelocity: 8.5
     dashCooldown: 1
     maxFireballs: 8
+    heartHeal: 5
+    fireballPickup: 8
   spawnOnStart: 0
   currentStateName: Normal
 --- !u!114 &1237700998
@@ -149880,10 +149882,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f3a20ee025ab4c0cbbf2381e52a333bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ObstacleLevel.DayNightCycle
-  changeTime: 210
-  skyChangeDelay: 180
-  skyFadeTime: 20
-  nightSwitchTime: 15
+  dayLength: 30
+  nightLength: 30
+  transitionLength: 20
+  nightSwitchTime: 10
   nightSunColor: {r: 0.45, g: 0.55, b: 0.85, a: 1}
   nightSunIntensity: 0.25
   nightAmbient: 0.4

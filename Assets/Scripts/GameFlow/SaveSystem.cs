@@ -10,8 +10,8 @@ using UnityEngine;
 /// With it, the level timer (seconds played) at the moment of saving; Load continues the timer from there.
 /// And the results' counts so far (RunStats: Combat damage taken and missed shots, Obstacle damage taken and falls),
 /// so a loaded run is graded on the whole run.
-/// The Obstacle level also saves which Crystals are collected, which Breakable Walls are broken, where the boxes are,
-/// and the time of day.
+/// The Obstacle level also saves which Crystals are collected, which Breakable Walls are broken and where the boxes are
+/// (its time of day is the level timer, so the timer restores it too).
 ///
 /// Difficulty: each difficulty has its own saves (Progress) in a profile. The Normal ones are the profile's own
 /// fields (as before Easy existed, so older files still load); the Easy ones are its "easy" section.
@@ -22,7 +22,7 @@ using UnityEngine;
 ///  - CombatLevelManager: the Save button (Pause / Fail screen) saves the Wave in progress, the timer and
 ///    the counts.
 ///  - ObstacleLevelManager: the Save button saves the active Checkpoint, the timer, the counts, Crystals,
-///    Breakable Walls, boxes and the time of day; Load restores them.
+///    Breakable Walls and boxes; Load restores them.
 ///  - SequenceManager: Level Select's Load starts a level at the saved wave or checkpoint, time and counts.
 ///  - MenuUIManager: a level's Load button is greyed out when the selected profile has no save for it.
 ///  - UISystem.SaveLoadMenu: the profile cards (select, reset, progress).
@@ -53,9 +53,6 @@ public static class SaveSystem
         public int[] obstacleCrystals = new int[0];
         public int[] obstacleWalls = new int[0];
         public Vector3[] obstacleBoxes = new Vector3[0];
-
-        // Obstacle level: DayNightCycle's time, so the sky is the same after Load (0 = full day)
-        public float obstacleSkyTime;
 
         public int Get(LevelId level) =>
             level == LevelId.Obstacle ? obstacleCheckpoint : combatCheckpoint;

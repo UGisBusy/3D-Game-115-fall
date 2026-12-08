@@ -118,7 +118,7 @@ namespace EffectSystem
             Apply();
         }
 
-        // From the cycle alone, so a loaded game gets the right music too: the saved CycleTime, and the Star
+        // From the cycle alone, so a loaded game gets the right music too: the saved level timer, and the Star
         // revealed again on load turns the cycle off.
         private AudioClip ClipNow()
         {

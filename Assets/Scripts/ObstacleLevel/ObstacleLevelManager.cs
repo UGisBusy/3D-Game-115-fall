@@ -22,9 +22,10 @@ namespace ObstacleLevel
     ///   Complete --ExitRequested-->     Exit      Space or Back To Menu Button
     /// Pause / Fail Save Button: LevelEvents.SaveRequested (no state change). Saves the active Checkpoint,
     /// the level timer and the results' counts (damage taken, falls), the collected Crystals, the broken Breakable Walls and where the boxes are (a box left on a Pressure Plate
-    /// keeps its Gate open) and the time of day, into the current difficulty's saves (SaveSystem.Current);
+    /// keeps its Gate open), into the current difficulty's saves (SaveSystem.Current);
     /// Load (SequenceManager.FromSave) restores them.
     /// Level timer: runs only in Play, so it stops while paused, dying / dead and completing / complete.
+    /// It is also the time of day: the Day Night Cycle follows it (so a loaded game has the same sky).
     /// Respawning keeps it running; it starts at the time given to StartLevel (0 from the beginning, the saved time on Load).
     /// Results on the Complete Screen, each graded A to D (see the Results header): time, damage taken
     /// (from traps only: falling into the Death Zone is not damage), falls (into the Death Zone).
@@ -312,6 +313,7 @@ namespace ObstacleLevel
         {
             HideScreens();
             levelUI.ShowTime(levelTime);
+            dayNightCycle.CycleTime = levelTime; // the time of day is the level timer
             spawnManager.SetActiveCheckpoint(spawnCheckpoint);
             spawnManager.SpawnPlayer();
 
@@ -369,6 +371,7 @@ namespace ObstacleLevel
         {
             levelTime += dt;
             levelUI.ShowTime(levelTime);
+            dayNightCycle.CycleTime = levelTime;
 
             if (pauseAction.action.WasPressedThisFrame())
             {
@@ -546,7 +549,6 @@ namespace ObstacleLevel
             save.obstacleCrystals = DestroyedIndices(crystals);
             save.obstacleWalls = DestroyedIndices(breakableWalls);
             save.obstacleBoxes = System.Array.ConvertAll(boxes, box => box.SavedPosition);
-            save.obstacleSkyTime = dayNightCycle.CycleTime;
             SaveSystem.Save(profile, data);
             Debug.Log(
                 $"Saved obstacle level at checkpoint {activeCheckpoint}, time {LevelUIManager.FormatTime(levelTime)}, "
@@ -567,8 +569,8 @@ namespace ObstacleLevel
             return destroyed.ToArray();
         }
 
-        // Load: before the level starts, the saved Crystals and Walls are removed, the boxes moved and the sky set
-        // (from the current difficulty's saves).
+        // Load: before the level starts, the saved Crystals and Walls are removed and the boxes moved
+        // (from the current difficulty's saves). The sky follows the saved level timer (StartLevel's time).
         private void LoadProgress()
         {
             SaveSystem.Progress save = SaveSystem.Current(
@@ -576,7 +578,6 @@ namespace ObstacleLevel
             );
             crystalCollected = DestroyAt(crystals, save.obstacleCrystals);
             DestroyAt(breakableWalls, save.obstacleWalls);
-            dayNightCycle.CycleTime = save.obstacleSkyTime;
 
             // a save from before the level changed may have fewer boxes
             for (int i = 0; i < Mathf.Min(boxes.Length, save.obstacleBoxes.Length); i++)

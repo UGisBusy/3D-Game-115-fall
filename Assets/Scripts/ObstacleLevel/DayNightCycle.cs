@@ -3,15 +3,16 @@ using UnityEngine;
 namespace ObstacleLevel
 {
     /// <summary>
-    /// Scene effect. Day and night take turns in the obstacle level:
-    ///   Day -> Night -> Sky Change Delay after full day, the sky changes to the night sky over Sky Fade Time,
-    ///                   and the sun and ambient light dim with it, so the scene only gets dark with the sky
-    ///   Night -> Day -> the same way back, Sky Change Delay after full night, and so on
-    ///   Disabled     -> back to day (ObstacleLevelManager does this when the Star appears and the sky turns to sunset)
+    /// Scene effect. Day and night take turns in the obstacle level, one loop after another, from full day:
+    ///   Day (Day Length) -> Transition (Transition Length) -> Night (Night Length) -> Transition -> Day ...
+    ///   In a transition the sky changes to the other sky, and the sun and ambient light dim / brighten with it,
+    ///   so the scene only gets dark with the sky.
+    ///   Disabled -> back to day (ObstacleLevelManager does this when the Star appears and the sky turns to sunset)
     /// The level's sky must use the Skybox/Blend Cubemaps shader (DayNightSky material). Its global _Blend is which sky shows,
     /// and its global _SunDirection (this light's) is where the night sky sweeps in from the other side.
-    /// Put it on the level's Directional Light (the sun). The game paused stops the time of day too.
-    /// Save / Load -> CycleTime, so a loaded game still under the same sky.
+    /// Put it on the level's Directional Light (the sun).
+    /// The time of day is the level timer: ObstacleLevelManager sets CycleTime from it, so the cycle stops whenever
+    /// the timer does (pause, dying, the Fail / Complete screens), and a loaded game (the saved timer) is under the same sky.
     /// </summary>
     [RequireComponent(typeof(Light))]
     public class DayNightCycle : MonoBehaviour
@@ -19,26 +20,27 @@ namespace ObstacleLevel
         private static readonly int BlendId = Shader.PropertyToID("_Blend");
         private static readonly int SunDirectionId = Shader.PropertyToID("_SunDirection");
 
-        [Tooltip("Seconds from full day to full night, and the same back.")]
+        [Tooltip("Seconds of full day (level timer).")]
         [SerializeField]
-        private float changeTime = 210f;
+        [Min(0f)]
+        private float dayLength = 180f;
+
+        [Tooltip("Seconds of full night.")]
+        [SerializeField]
+        [Min(0f)]
+        private float nightLength = 180f;
+
+        [Tooltip("Seconds the sky takes to change, from day to night and from night to day.")]
+        [SerializeField]
+        [Min(0.01f)]
+        private float transitionLength = 20f;
 
         [Tooltip(
-            "Seconds after full day / full night that the sky starts changing to the other sky."
+            "Seconds into a transition when the music and the lanterns switch (to night, and back to day)."
         )]
         [SerializeField]
         [Min(0f)]
-        private float skyChangeDelay = 180f;
-
-        [Tooltip("Time the sky takes to change.")]
-        [SerializeField]
-        [Min(0.01f)]
-        private float skyFadeTime = 20f;
-
-        [Tooltip("Time that the sky starts changing, then the music and the lanterns switch.")]
-        [SerializeField]
-        [Min(0f)]
-        private float nightSwitchTime = 15f;
+        private float nightSwitchTime = 10f;
 
         [SerializeField]
         private Color nightSunColor = new(0.45f, 0.55f, 0.85f);
@@ -57,17 +59,24 @@ namespace ObstacleLevel
         private float dayAmbient;
         private bool night = true; // what the lanterns show: on, as saved in their prefab
 
-        // Seconds since the cycle started at full day.
+        // The time of day: the level timer (seconds), set by ObstacleLevelManager. 0 = full day.
         public float CycleTime { get; set; }
 
-        // This will be true from Night Switch Time into the sky's change to night, until the same point of its change
+        // One loop: day + transition + night + transition.
+        private float LoopLength => dayLength + transitionLength + nightLength + transitionLength;
+
+        private float DuskStart => dayLength; // the transition to night starts
+        private float DawnStart => dayLength + transitionLength + nightLength; // the transition to day starts
+
+        // This will be true from Night Switch Time into the transition to night, until the same point of the transition
         // back to day. Then the EffectSystem.MusicPlayer follows it, and the lanterns (ObstacleLevelEvents.NightChanged)
         public bool IsNightSky
         {
             get
             {
-                float time = SkyTime();
-                return time >= nightSwitchTime && time < changeTime + nightSwitchTime;
+                float time = LoopTime();
+                float switchTime = Mathf.Min(nightSwitchTime, transitionLength);
+                return time >= DuskStart + switchTime && time < DawnStart + switchTime;
             }
         }
 
@@ -82,7 +91,6 @@ namespace ObstacleLevel
 
         private void Update()
         {
-            CycleTime += Time.deltaTime;
             Show(SkyBlend()); // the sky and the light change together
             SetNight(IsNightSky);
         }
@@ -102,23 +110,32 @@ namespace ObstacleLevel
             }
         }
 
-        // Seconds since the sky last started changing to night: the first changeTime of each day + night is the
-        // night sky. Before the first change it is negative, which Repeat turns into the day half.
-        private float SkyTime()
+        // Seconds into the current loop (0 = the start of a full day).
+        private float LoopTime()
         {
-            return Mathf.Repeat(CycleTime - skyChangeDelay, 2f * changeTime);
+            return Mathf.Repeat(CycleTime, LoopLength);
         }
 
-        private float SkyBlend() // 0 = day sky, 1 = night sky, eased over Sky Fade Time
+        private float SkyBlend() // 0 = day sky, 1 = night sky, eased over each transition
         {
-            float time = SkyTime();
+            float time = LoopTime();
 
-            if (time < changeTime) // changing to / staying the night sky
+            if (time < DuskStart) // day
             {
-                return Mathf.SmoothStep(0f, 1f, time / skyFadeTime);
+                return 0f;
             }
 
-            return 1f - Mathf.SmoothStep(0f, 1f, (time - changeTime) / skyFadeTime);
+            if (time < DuskStart + transitionLength) // to night
+            {
+                return Mathf.SmoothStep(0f, 1f, (time - DuskStart) / transitionLength);
+            }
+
+            if (time < DawnStart) // night
+            {
+                return 1f;
+            }
+
+            return 1f - Mathf.SmoothStep(0f, 1f, (time - DawnStart) / transitionLength); // to day
         }
 
         // night: 0 = full day, 1 = full night (the skybox's _Blend and the light).

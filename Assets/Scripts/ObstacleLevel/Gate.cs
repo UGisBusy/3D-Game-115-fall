@@ -9,6 +9,7 @@ namespace ObstacleLevel
     ///   Plate pressed  -> sinks straight down until it is completely under the ground, and stays there while the plate is pressed
     ///   Plate released -> rises back and blocks the path again, also halfway through opening
     ///   Fully open     -> hidden from the minimap, shown again as soon as it rises
+    ///   Instant        -> jumps there without moving or sound, e.g. a box Load put on the plate
     /// </summary>
     [RequireComponent(typeof(Rigidbody), typeof(Collider), typeof(MinimapIcon))]
     public class Gate : MonoBehaviour
@@ -40,7 +41,7 @@ namespace ObstacleLevel
             targetPosition = shutPosition;
         }
 
-        public void SetOpen(bool open)
+        public void SetOpen(bool open, bool instant = false)
         {
             if (open)
             {
@@ -49,6 +50,13 @@ namespace ObstacleLevel
             else
             {
                 targetPosition = shutPosition;
+            }
+
+            if (instant)
+            {
+                // the Rigidbody too: with interpolation, a Transform set outside physics is moved back
+                rb.position = targetPosition;
+                transform.position = targetPosition;
             }
         }
 

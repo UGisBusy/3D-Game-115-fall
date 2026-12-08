@@ -8,7 +8,7 @@ public enum LevelId
 }
 
 /// <summary>
-/// Global menu events (Main Menu, Level Select Menu, Save Load Menu).
+/// Global menu events (Main Menu, Level Select Menu, Character Select Menu, Save Load Menu, Settings Menu).
 /// MenuUIManager raises them from button clicks; SequenceManager listens (mostly through Links).
 /// Static so the persistent SequenceManager never needs a ref to the per-scene MenuUIManager.
 /// Subscribe in OnEnable and unsubscribe in OnDisable.
@@ -21,6 +21,7 @@ public static class MenuEvents
     // ---------- Main Menu ----------
     public static event Action PlayRequested;
     public static event Action LoadRequested;
+    public static event Action SettingsRequested;
     public static event Action ExitRequested;
 
     // ---------- Level Select Menu ----------
@@ -28,6 +29,11 @@ public static class MenuEvents
     // so listeners can store the chosen level before the state transition happens.
     public static event Action<LevelId, bool> LevelStartRequested;
     private static event Action levelStartTransition; // no-arg version for Link
+
+    // ---------- Character Select Menu ----------
+    // (character index). Raised before CharacterConfirmedWrapper fires, like LevelStartRequested.
+    public static event Action<int> CharacterConfirmed;
+    private static event Action characterConfirmedTransition; // no-arg version for Link
 
     // ---------- Save Load Menu ----------
     public static event Action<int> SaveFileSelected; // save file index
@@ -46,6 +52,13 @@ public static class MenuEvents
         {
             Subscribe = h => LoadRequested += h,
             Unsubscribe = h => LoadRequested -= h,
+        };
+
+    public static EventWrapper SettingsRequestedWrapper { get; } =
+        new EventWrapper
+        {
+            Subscribe = h => SettingsRequested += h,
+            Unsubscribe = h => SettingsRequested -= h,
         };
 
     public static EventWrapper ExitRequestedWrapper { get; } =
@@ -69,10 +82,19 @@ public static class MenuEvents
             Unsubscribe = h => levelStartTransition -= h,
         };
 
+    public static EventWrapper CharacterConfirmedWrapper { get; } =
+        new EventWrapper
+        {
+            Subscribe = h => characterConfirmedTransition += h,
+            Unsubscribe = h => characterConfirmedTransition -= h,
+        };
+
     // ---------- Raise ----------
     public static void RaisePlayRequested() => PlayRequested?.Invoke();
 
     public static void RaiseLoadRequested() => LoadRequested?.Invoke();
+
+    public static void RaiseSettingsRequested() => SettingsRequested?.Invoke();
 
     public static void RaiseExitRequested() => ExitRequested?.Invoke();
 
@@ -82,6 +104,12 @@ public static class MenuEvents
     {
         LevelStartRequested?.Invoke(level, fromCheckpoint);
         levelStartTransition?.Invoke();
+    }
+
+    public static void RaiseCharacterConfirmed(int character)
+    {
+        CharacterConfirmed?.Invoke(character);
+        characterConfirmedTransition?.Invoke();
     }
 
     public static void RaiseSaveFileSelected(int index) => SaveFileSelected?.Invoke(index);
@@ -94,10 +122,13 @@ public static class MenuEvents
     {
         PlayRequested = null;
         LoadRequested = null;
+        SettingsRequested = null;
         ExitRequested = null;
         BackRequested = null;
         LevelStartRequested = null;
         levelStartTransition = null;
+        CharacterConfirmed = null;
+        characterConfirmedTransition = null;
         SaveFileSelected = null;
         SaveFileDeleted = null;
     }

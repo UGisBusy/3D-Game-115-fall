@@ -158,6 +158,7 @@ NOTIFY CHANGE:
       - when trigger, apply effect and disappear
       - Heart Collectible type:
         - effect: Player HP + 1
+        - look: matte red (Materials/Collectibles/Heart.mat), a soft pink Glow light (intensity 1.5)
       - Star Collectible type:
         - effect: complete level
   

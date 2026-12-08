@@ -28,8 +28,8 @@ State machine, built with `TickState`, `Link` and `LevelTransitions`.
 | **Exit**     | Raises `LevelEvents.Exited`; `SequenceManager` goes back to the Main Menu.                                                  | -                                                                                                                                     |
 
 - The Pause, Fail and Complete screens are the shared `LevelUIManager`. Their buttons only raise `LevelTransitions` events, so the UI needs no reference to the Level Manager.
-- The Save button on the Pause and Fail screens raises `LevelEvents.SaveRequested`. For now the Level Manager only logs the active Checkpoint's number (TODO: write the Save File).
-- Level timer (the HUD's **Timer** label, top middle, set as `LevelUIManager`'s **Timer Text**): runs only in Play, so it stops while paused, dying / dead and completing / complete. Respawning keeps it running. It starts at 0 (Load too, until the Save File keeps it).
+- The Save button on the Pause and Fail screens raises `LevelEvents.SaveRequested`. The Level Manager saves into the selected profile, for the current difficulty (`SaveSystem`): the active Checkpoint's number, the level timer, the results' counts (damage taken, falls), the collected Crystals, the broken Breakable Walls, where the boxes are and the time of day. Level Select's Load restores all of them; it is greyed out when there is no Obstacle save.
+- Level timer (the HUD's **Timer** label, top middle, set as `LevelUIManager`'s **Timer Text**): runs only in Play, so it stops while paused, dying / dead and completing / complete. Respawning keeps it running. It starts at 0 from Start, and at the saved time on Load.
 - The cursor shows while Player input is off (Pause, Dying, Fail, Completing, Complete) and is locked while playing.
 
 ## Complete screen results
@@ -41,7 +41,7 @@ A score card in the style of Cuphead's: the Complete screen's **Results** board 
 | DAMAGE TAKEN | HP lost to traps (`PlayerEvents.Hurt`). Falling into the Death Zone kills without a hit, so it is not damage | 0 / 2 / 4 |
 | FALLS | Times the Player fell into the Death Zone (`ObstacleLevelEvents.PlayerFell`) | 0 / 1 / 3 |
 
-- Damage and falls count like the timer: respawning keeps them, starting the level resets them (Load too: the Save File doesn't keep them yet, TODO below).
+- Damage and falls count like the timer: respawning keeps them, Start resets them, Save stores them (`RunStats` in the profile) and Load goes on from them.
 - Rating: A = 3 points, B = 2, C = 1, D = 0. The sum gives the stars: 9 = 3 stars, 6 or more = 2, 3 or more = 1, less = 0 (`LevelRating`).
 - Animation (real time, the world is frozen): the list shows with every value and grade empty and the stars unlit. Then one row at a time, its value counts up from 0 and its grade stamps in (pops from big, with a click). Then the stars light one by one with a chime. Space skips to the end; the next Space goes back to the Main Menu. The Back To Menu button works at any time.
 - The row names (TIME ...) are the scene's Label texts; the dots after them are added so they reach the value (the stars for RATING). Grade colors, star colors, timings and sounds are on `LevelResultsScreen`.
@@ -168,7 +168,5 @@ Same as the Player (WASD, Space, Right Click dash, mouse camera), plus:
 - **Space** on the Fail screen to retry. On the Complete screen it skips the results, then goes back to the Main Menu.
 
 ## Planned
-- Save File: save and resume the active Checkpoint, the level timer (and the collected Crystals).
-- TODO Save File: also save and resume the results' counts (damage taken, falls) like the Combat level does: `RunStats` with the checkpoint, an `obstacleStats` in `SaveSystem.Profile`, `SequenceManager.ResumeStats`, and `ObstacleLevelManager.StartLevel` starting from them (TODOs in those places).
 - Assets for the level.
 - TBD

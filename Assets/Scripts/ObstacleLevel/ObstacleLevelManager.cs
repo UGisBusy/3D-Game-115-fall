@@ -21,14 +21,15 @@ namespace ObstacleLevel
     ///   Fail     --ExitRequested-->     Exit      Back To Menu Button
     ///   Complete --ExitRequested-->     Exit      Space or Back To Menu Button
     /// Pause / Fail Save Button: LevelEvents.SaveRequested (no state change). Saves the active Checkpoint,
-    /// the collected Crystals, the broken Breakable Walls and where the boxes are (a box left on a Pressure Plate
+    /// the level timer and the results' counts (damage taken, falls), the collected Crystals, the broken Breakable Walls and where the boxes are (a box left on a Pressure Plate
     /// keeps its Gate open) and the time of day, into the current difficulty's saves (SaveSystem.Current);
     /// Load (SequenceManager.FromSave) restores them.
     /// Level timer: runs only in Play, so it stops while paused, dying / dead and completing / complete.
-    /// Respawning keeps it running; it starts at the time given to StartLevel (0 from the beginning).
+    /// Respawning keeps it running; it starts at the time given to StartLevel (0 from the beginning, the saved time on Load).
     /// Results on the Complete Screen, each graded A to D (see the Results header): time, damage taken
     /// (from traps only: falling into the Death Zone is not damage), falls (into the Death Zone).
-    /// Damage and falls count like the timer: respawning keeps them, StartLevel resets them to 0.
+    /// Damage and falls count like the timer: respawning keeps them, Save stores them, StartLevel starts them from
+    /// the given stats (0 from the beginning, the saved ones on Load).
     /// Pause, Fail and Complete show their screen (LevelUIManager), freeze time and sound, and turn the
     /// Player's input off, which also shows the cursor (PlayerInputReader -> CursorControl).
     /// Exit raises LevelEvents.Exited: SequenceManager goes back to the Main Menu.
@@ -212,7 +213,7 @@ namespace ObstacleLevel
         private void Start()
         {
             if (!SequenceManager.IsRunning)
-                StartAt(testCheckpoint != null ? testCheckpoint : GetCheckpoint(0), 0f);
+                StartAt(testCheckpoint != null ? testCheckpoint : GetCheckpoint(0), 0f, default);
         }
 
         private void Update()
@@ -272,24 +273,21 @@ namespace ObstacleLevel
         // ------------- StartLevel -------------
 
         // Called by SequenceManager once the scene has loaded (spec: Start State). checkpoint = checkpoints index,
-        // time = the level timer to start from (0 from the beginning).
-        // TODO (Obstacle level save): the timer and stats are always 0 for now (SequenceManager.ResumeTime /
-        // ResumeStats); once the Save File keeps them, start damageTaken / falls from stats.damageTaken /
-        // stats.falls here (like CombatLevelManager.StartLevel).
+        // time / stats = the level timer and results' counts to start from (0 from the beginning, the saved ones on Load).
         public void StartLevel(int checkpoint, float time, RunStats stats)
         {
             if (SequenceManager.FromSave)
                 LoadProgress();
 
-            StartAt(GetCheckpoint(checkpoint), time);
+            StartAt(GetCheckpoint(checkpoint), time, stats);
         }
 
-        private void StartAt(Checkpoint checkpoint, float time)
+        private void StartAt(Checkpoint checkpoint, float time, RunStats stats)
         {
             spawnCheckpoint = checkpoint;
             levelTime = Mathf.Max(0f, time);
-            damageTaken = 0;
-            falls = 0;
+            damageTaken = Mathf.Max(0, stats.damageTaken);
+            falls = Mathf.Max(0, stats.falls);
             activeCheckpoint = System.Array.IndexOf(checkpoints, checkpoint);
             stateMachine.EnterState(startState);
         }
@@ -534,23 +532,25 @@ namespace ObstacleLevel
 
         // ---------------- Save ----------------
 
-        // Save Button on Pause / Fail Screen. Checkpoint = the active Checkpoint's number in checkpoints.
+        // Save Button on Pause / Fail Screen. Checkpoint = the active Checkpoint's number in checkpoints,
+        // with the level timer (stopped while on these screens) and the results' counts.
         // A collected Crystal and a broken Wall destroy themselves, so they are the empty elements of their lists.
         private void OnSaveRequested()
         {
-            // TODO (Obstacle level save): also save levelTime and new RunStats { damageTaken = damageTaken,
-            // falls = falls } (see SaveSystem's TODO).
             int profile = SaveSystem.SelectedProfile;
             SaveSystem.Profile data = SaveSystem.Load(profile);
             SaveSystem.Progress save = SaveSystem.Current(data); // this difficulty's saves
             save.obstacleCheckpoint = activeCheckpoint;
+            save.obstacleTime = levelTime;
+            save.obstacleStats = new RunStats { damageTaken = damageTaken, falls = falls };
             save.obstacleCrystals = DestroyedIndices(crystals);
             save.obstacleWalls = DestroyedIndices(breakableWalls);
             save.obstacleBoxes = System.Array.ConvertAll(boxes, box => box.SavedPosition);
             save.obstacleSkyTime = dayNightCycle.CycleTime;
             SaveSystem.Save(profile, data);
             Debug.Log(
-                $"Saved obstacle level at checkpoint {activeCheckpoint} ({GameDifficulty.Current}, profile {profile + 1})"
+                $"Saved obstacle level at checkpoint {activeCheckpoint}, time {LevelUIManager.FormatTime(levelTime)}, "
+                    + $"damage {damageTaken}, falls {falls} ({GameDifficulty.Current}, profile {profile + 1})"
             );
         }
 

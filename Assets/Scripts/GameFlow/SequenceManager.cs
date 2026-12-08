@@ -127,15 +127,11 @@ public class SequenceManager : MonoBehaviour
     // Where Load (Start From Checkpoint) starts: the selected profile's save for the level (nothing saved: from the start).
     private int ResumeCheckpoint(LevelId level) => Mathf.Max(0, SaveSystem.GetCheckpoint(level));
 
-    // The level timer Load starts from: the Combat level's saved time (nothing saved: 0).
-    // TODO (Obstacle level): its save doesn't keep the timer yet, so it starts at 0.
-    private float ResumeTime(LevelId level) =>
-        level == LevelId.Combat ? SaveSystem.GetTime(level) : 0f;
+    // The level timer Load starts from: the level's saved time (nothing saved: 0).
+    private float ResumeTime(LevelId level) => SaveSystem.GetTime(level);
 
-    // The results' counts Load starts from: the Combat level's saved ones (nothing saved: all 0).
-    // TODO (Obstacle level): read its saved stats too, once SaveSystem keeps them.
-    private RunStats ResumeStats(LevelId level) =>
-        level == LevelId.Combat ? SaveSystem.GetStats(level) : default;
+    // The results' counts Load starts from: the level's saved ones (nothing saved: all 0).
+    private RunStats ResumeStats(LevelId level) => SaveSystem.GetStats(level);
 
     private void SetStates()
     {

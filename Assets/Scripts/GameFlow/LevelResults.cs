@@ -67,7 +67,7 @@ public class GradeScale
 /// <summary>
 /// A run's counts for the Complete Screen's results, besides the timer. Saved with a checkpoint
 /// (SaveSystem) so Load goes on counting from there; a level only uses its own counts.
-/// Combat: damageTaken, missedShots. Obstacle: damageTaken, falls (TODO: not saved yet, see SaveSystem).
+/// Combat: damageTaken, missedShots. Obstacle: damageTaken, falls.
 /// </summary>
 [Serializable]
 public struct RunStats

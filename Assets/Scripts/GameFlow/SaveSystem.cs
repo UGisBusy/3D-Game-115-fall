@@ -8,14 +8,10 @@ using UnityEngine;
 /// A level's progress is its checkpoint number, as Level Managers use it in StartLevel(checkpoint, time):
 /// Obstacle level: index in its Checkpoints list; Combat level: the Wave (0-based). -1 = nothing saved.
 /// With it, the level timer (seconds played) at the moment of saving; Load continues the timer from there.
-/// (Each level has a timer slot, but only the Combat level saves the timer for now.)
+/// And the results' counts so far (RunStats: Combat damage taken and missed shots, Obstacle damage taken and falls),
+/// so a loaded run is graded on the whole run.
 /// The Obstacle level also saves which Crystals are collected, which Breakable Walls are broken, where the boxes are,
 /// and the time of day.
-/// The Combat level also saves its results' counts (RunStats: damage taken, missed shots), so a loaded run
-/// is graded on the whole run.
-/// TODO (Obstacle level): save the level timer (obstacleTime) and the results' counts: add obstacleStats
-/// (damage taken, falls) like combatStats, set it in Progress.Set, return it in Progress.GetStats, and save / load
-/// them from ObstacleLevelManager and SequenceManager.ResumeTime / ResumeStats.
 ///
 /// Difficulty: each difficulty has its own saves (Progress) in a profile. The Normal ones are the profile's own
 /// fields (as before Easy existed, so older files still load); the Easy ones are its "easy" section.
@@ -25,9 +21,9 @@ using UnityEngine;
 /// Used by:
 ///  - CombatLevelManager: the Save button (Pause / Fail screen) saves the Wave in progress, the timer and
 ///    the counts.
-///  - ObstacleLevelManager: the Save button saves the active Checkpoint, Crystals, Breakable Walls, boxes and the
-///    time of day; Load restores them.
-///  - SequenceManager: Level Select's Load starts a level at the saved wave or checkpoint (Combat: time and counts too).
+///  - ObstacleLevelManager: the Save button saves the active Checkpoint, the timer, the counts, Crystals,
+///    Breakable Walls, boxes and the time of day; Load restores them.
+///  - SequenceManager: Level Select's Load starts a level at the saved wave or checkpoint, time and counts.
 ///  - MenuUIManager: a level's Load button is greyed out when the selected profile has no save for it.
 ///  - UISystem.SaveLoadMenu: the profile cards (select, reset, progress).
 /// </summary>
@@ -50,7 +46,7 @@ public static class SaveSystem
         // the results' counts when saved (missing in older files: all 0)
         public RunStats combatStats;
 
-        // TODO (Obstacle level): public RunStats obstacleStats; (damageTaken, falls)
+        public RunStats obstacleStats; // damageTaken, falls
 
         // Obstacle level: indices in ObstacleLevelManager's Crystals / Breakable Walls lists,
         // and the position of each box in its Boxes list
@@ -67,8 +63,8 @@ public static class SaveSystem
         public float GetTime(LevelId level) =>
             level == LevelId.Obstacle ? obstacleTime : combatTime;
 
-        // Only the Combat level keeps stats for now.
-        public RunStats GetStats(LevelId level) => level == LevelId.Combat ? combatStats : default; // TODO (Obstacle level): obstacleStats
+        public RunStats GetStats(LevelId level) =>
+            level == LevelId.Obstacle ? obstacleStats : combatStats;
 
         public void Set(LevelId level, int checkpoint, float time, RunStats stats)
         {
@@ -76,7 +72,7 @@ public static class SaveSystem
             {
                 obstacleCheckpoint = checkpoint;
                 obstacleTime = time;
-                // TODO (Obstacle level): obstacleStats = stats;
+                obstacleStats = stats;
             }
             else
             {
@@ -165,7 +161,7 @@ public static class SaveSystem
         return data.Get(level) < 0 ? 0f : Mathf.Max(0f, data.GetTime(level));
     }
 
-    // The saved results' counts; all 0 when nothing is saved for this level (always for Obstacle, for now)
+    // The saved results' counts; all 0 when nothing is saved for this level
     public static RunStats GetStats(LevelId level)
     {
         Progress data = Current(Load(SelectedProfile));

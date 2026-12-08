@@ -8,23 +8,28 @@ using UnityEngine;
 /// A level's progress is its checkpoint number, as Level Managers use it in StartLevel(checkpoint, time):
 /// Obstacle level: index in its Checkpoints list; Combat level: the Wave (0-based). -1 = nothing saved.
 /// With it, the level timer (seconds played) at the moment of saving; Load continues the timer from there.
-/// (Each level has a timer slot, but only the Combat level saves for now.)
+/// (Each level has a timer slot, but only the Combat level saves the timer for now.)
+/// The Obstacle level also saves which Crystals are collected, which Breakable Walls are broken, where the boxes are,
+/// and the time of day.
 /// The Combat level also saves its results' counts (RunStats: damage taken, missed shots), so a loaded run
 /// is graded on the whole run.
-/// TODO (Obstacle level): add obstacleStats (damage taken, falls) like combatStats, set it in Progress.Set,
-/// return it in Progress.GetStats, and save / load it from ObstacleLevelManager and SequenceManager.ResumeStats.
+/// TODO (Obstacle level): save the level timer (obstacleTime) and the results' counts: add obstacleStats
+/// (damage taken, falls) like combatStats, set it in Progress.Set, return it in Progress.GetStats, and save / load
+/// them from ObstacleLevelManager and SequenceManager.ResumeTime / ResumeStats.
 ///
 /// Difficulty: each difficulty has its own saves (Progress) in a profile. The Normal ones are the profile's own
 /// fields (as before Easy existed, so older files still load); the Easy ones are its "easy" section.
-/// Every level method below works on the current difficulty's saves (GameDifficulty.Current).
+/// Every level method below works on the current difficulty's saves (GameDifficulty.Current); code that edits
+/// a loaded Profile itself uses SaveSystem.Current(profile).
 ///
 /// Used by:
 ///  - CombatLevelManager: the Save button (Pause / Fail screen) saves the Wave in progress, the timer and
 ///    the counts.
-///  - SequenceManager: Level Select's Load starts the Combat level at the saved Wave, time and counts.
-///  - MenuUIManager: the Combat Load button is greyed out when the selected profile has no Combat save.
+///  - ObstacleLevelManager: the Save button saves the active Checkpoint, Crystals, Breakable Walls, boxes and the
+///    time of day; Load restores them.
+///  - SequenceManager: Level Select's Load starts a level at the saved wave or checkpoint (Combat: time and counts too).
+///  - MenuUIManager: a level's Load button is greyed out when the selected profile has no save for it.
 ///  - UISystem.SaveLoadMenu: the profile cards (select, reset, progress).
-/// The Obstacle level isn't on it yet (its Save button only logs; its Load uses SequenceManager's Resume Checkpoint).
 /// </summary>
 public static class SaveSystem
 {
@@ -46,6 +51,15 @@ public static class SaveSystem
         public RunStats combatStats;
 
         // TODO (Obstacle level): public RunStats obstacleStats; (damageTaken, falls)
+
+        // Obstacle level: indices in ObstacleLevelManager's Crystals / Breakable Walls lists,
+        // and the position of each box in its Boxes list
+        public int[] obstacleCrystals = new int[0];
+        public int[] obstacleWalls = new int[0];
+        public Vector3[] obstacleBoxes = new Vector3[0];
+
+        // Obstacle level: DayNightCycle's time, so the sky is the same after Load (0 = full day)
+        public float obstacleSkyTime;
 
         public int Get(LevelId level) =>
             level == LevelId.Obstacle ? obstacleCheckpoint : combatCheckpoint;
@@ -129,7 +143,7 @@ public static class SaveSystem
 
     // ---------- for the levels (the current difficulty's saves) ----------
 
-    private static Progress Current(Profile data) => data.For(GameDifficulty.Current);
+    public static Progress Current(Profile data) => data.For(GameDifficulty.Current);
 
     // time: the level timer (seconds) at the moment of saving; stats: the results' counts so far
     // (only the Combat level keeps them for now)

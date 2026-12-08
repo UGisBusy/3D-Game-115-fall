@@ -149,28 +149,30 @@ namespace UISystem
         private string Describe(SaveSystem.Profile p)
         {
             SaveSystem.Progress easy = p.easy ?? new SaveSystem.Progress();
-            string obstacle = WithEasy(
-                Obstacle(p.obstacleCheckpoint),
-                easy.obstacleCheckpoint,
-                Obstacle
-            );
-            string combat = WithEasy(Combat(p.combatCheckpoint), easy.combatCheckpoint, Combat);
+            string obstacle = Obstacle(p);
+            if (easy.obstacleCheckpoint >= 0)
+                obstacle += $" (Easy: {Obstacle(easy)})";
+            string combat = Combat(p.combatCheckpoint);
+            if (easy.combatCheckpoint >= 0)
+                combat += $" (Easy: {Combat(easy.combatCheckpoint)})";
             return $"Obstacle Level: {obstacle}\nCombat Level: {combat}";
         }
 
-        // checkpoint 0 is where the Obstacle level starts
-        private static string Obstacle(int checkpoint) =>
-            checkpoint < 0 ? "not started"
-            : checkpoint == 0 ? "Start"
-            : $"Checkpoint {checkpoint}";
+        // checkpoint 0 is where the Obstacle level starts. Icons, so the Crystals fit on the same line:
+        // the TMP Sprite Asset Resources/Sprite Assets/ProfileIcons.
+        private static string Obstacle(SaveSystem.Progress p)
+        {
+            string obstacle =
+                p.obstacleCheckpoint < 0 ? "not started"
+                : p.obstacleCheckpoint == 0 ? "Start"
+                : $"<sprite=\"ProfileIcons\" name=\"Checkpoint\"> {p.obstacleCheckpoint}";
+            if (p.obstacleCheckpoint >= 0)
+                obstacle +=
+                    $"   <sprite=\"ProfileIcons\" name=\"Crystal\"> {p.obstacleCrystals.Length}";
+            return obstacle;
+        }
 
         private static string Combat(int checkpoint) =>
             checkpoint < 0 ? "not started" : $"wave {checkpoint + 1}";
-
-        private static string WithEasy(
-            string normal,
-            int easyCheckpoint,
-            System.Func<int, string> describe
-        ) => easyCheckpoint < 0 ? normal : $"{normal} (Easy: {describe(easyCheckpoint)})";
     }
 }

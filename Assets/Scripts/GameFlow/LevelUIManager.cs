@@ -1,10 +1,13 @@
+using UISystem;
 using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
 /// Helper for Level Managers.
-/// Control the all screen UI in a level scene (Pause Screen, Fail Screen, and Complete Screen),
+/// Control the all screen UI in a level scene (Pause Screen, Settings Screen, Fail Screen, and Complete Screen),
 /// and the level timer label in the HUD (the Level Manager sends the time with ShowTime).
+/// The Pause Screen's Settings Button swaps it for the Settings Screen; its Back Button swaps them back.
+/// The Settings Screen hides the HUD, as its window is too big to keep clear of it.
 /// Buttons only raise LevelTransitions / LevelEvents, so this needs no ref to the Level Manager,
 /// and the same prefab works in every level scene. Keyboard (ESC / Space) is handled by the Level Manager.
 /// On death / Star pickup the Level Manager first fades in the Fail / Complete Panel's background
@@ -24,7 +27,24 @@ public class LevelUIManager : MonoBehaviour
     private Button PauseSaveButton;
 
     [SerializeField]
+    private Button PauseSettingsButton;
+
+    [SerializeField]
     private Button PauseMenuButton;
+
+    [Header("Settings Screen")]
+    [SerializeField]
+    private GameObject SettingsPanel;
+
+    [SerializeField]
+    private Button SettingsBackButton;
+
+    [SerializeField]
+    private Button SettingsRespawnButton;
+
+    [Tooltip("Hidden while the Settings Screen shows. Optional: a level may have no HUD.")]
+    [SerializeField]
+    private HudVisibility Hud;
 
     [Header("Fail Screen")]
     [SerializeField]
@@ -91,8 +111,25 @@ public class LevelUIManager : MonoBehaviour
         if (PauseSaveButton == null)
             throw new System.NullReferenceException("Level UI Manager has no Pause Save Button");
 
+        if (PauseSettingsButton == null)
+            throw new System.NullReferenceException(
+                "Level UI Manager has no Pause Settings Button"
+            );
+
         if (PauseMenuButton == null)
             throw new System.NullReferenceException("Level UI Manager has no Pause Menu Button");
+
+        // Settings Screen UI elements checks
+        if (SettingsPanel == null)
+            throw new System.NullReferenceException("Level UI Manager has no Settings Panel");
+
+        if (SettingsBackButton == null)
+            throw new System.NullReferenceException("Level UI Manager has no Settings Back Button");
+
+        if (SettingsRespawnButton == null)
+            throw new System.NullReferenceException(
+                "Level UI Manager has no Settings Respawn Button"
+            );
 
         // Fail Screen UI elements checks
         if (FailPanel == null)
@@ -136,7 +173,12 @@ public class LevelUIManager : MonoBehaviour
         // Pause Screen
         PauseContinueButton.onClick.AddListener(LevelTransitions.RaiseContinueRequested);
         PauseSaveButton.onClick.AddListener(LevelEvents.RaiseSaveRequested);
+        PauseSettingsButton.onClick.AddListener(ShowSettings);
         PauseMenuButton.onClick.AddListener(LevelTransitions.RaiseExitRequested);
+
+        // Settings Screen (still in the Level Manager's Pause state, so ESC continues the game from here too)
+        SettingsBackButton.onClick.AddListener(ShowPause);
+        SettingsRespawnButton.onClick.AddListener(QuickRespawn);
 
         // Fail Screen
         FailRetryButton.onClick.AddListener(LevelTransitions.RaiseRetryRequested);
@@ -148,6 +190,15 @@ public class LevelUIManager : MonoBehaviour
     }
 
     public void ShowPause() => ShowOnly(PausePanel);
+
+    private void ShowSettings() => ShowOnly(SettingsPanel);
+
+    // Back to playing first, as the Player can only die there. Then it dies at once and respawns like any death.
+    private void QuickRespawn()
+    {
+        LevelTransitions.RaiseContinueRequested();
+        LevelEvents.RaiseQuickRespawnRequested();
+    }
 
     public float FailFadeDuration => failFadeDuration;
 
@@ -213,8 +264,12 @@ public class LevelUIManager : MonoBehaviour
     private void ShowOnly(GameObject panel)
     {
         PausePanel.SetActive(PausePanel == panel);
+        SettingsPanel.SetActive(SettingsPanel == panel);
         FailPanel.SetActive(FailPanel == panel);
         CompletePanel.SetActive(CompletePanel == panel);
+
+        if (Hud != null) // also when the scene unloads and the HUD is already gone
+            Hud.SetCovered(SettingsPanel == panel);
     }
 
     /// <summary>

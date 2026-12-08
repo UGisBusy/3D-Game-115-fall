@@ -49,6 +49,7 @@ namespace PlayerSystem
 
         private void OnEnable()
         {
+            GameSettings.LoadBindings(moveAction.asset); // the keys rebound in Settings
             moveAction.action.Enable();
             jumpAction.action.Enable();
             dashAction.action.Enable();
@@ -63,6 +64,14 @@ namespace PlayerSystem
             dashAction.action.Disable();
             attackAction.action.Disable();
             CursorControl.SetLocked(false); // e.g. level unloaded, back to the menu
+        }
+
+        // The Unity Editor frees the cursor on every ESC press, also the one that closes Pause or Settings,
+        // after the game locked it again. So while the Player can play, lock it back.
+        private void Update()
+        {
+            if (moveAction.action.enabled && Cursor.lockState != CursorLockMode.Locked)
+                CursorControl.SetLocked(true);
         }
 
         // Turns the whole Player action map (move, jump, dash, attack, camera) on or off, e.g. while paused.

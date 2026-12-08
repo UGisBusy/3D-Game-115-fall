@@ -19,6 +19,23 @@ NOTIFY CHANGE:
 - combat level Wave Info: remove enemy formation, add count and delay; Enemy spawn at random position in area
 - leaving a level (Level Complete Screen, Pause Menu exit buttons) goes back to Main Menu instead of Level Select Menu
 - level screens confirm with Space instead of Enter (Fail Screen: retry, Level Complete Screen: back to Main Menu)
+- controller support (any gamepad the Input System knows: Xbox, PlayStation, Switch Pro ...), next to keyboard and mouse:
+  - input mode (`MenuFocus`, made at startup): any controller input switches to Controller mode, moving the mouse or pressing a key switches back to Keyboard & Mouse mode; Controller mode hides the menu cursor
+  - Left Stick move, Right Stick camera (Stick Speed on `OrbitCamera`, times the Settings sensitivity), D-pad up / down zoom (held: Pad Zoom Speed per second)
+  - South (A / Cross) jump, Right Bumper dash, Right Trigger hold to charge and release to fire
+  - Start pauses and continues; East (B / Circle) is Space on the level screens (skip the fades, retry, skip the results, leave)
+  - Menus: D-pad / Left Stick moves between buttons in all 4 directions (every button's Navigation is Automatic), East presses (confirm), South goes back
+    - sliders: moving onto one only selects it; East starts adjusting (the 『 』 move onto its handle), left / right then change it, South (or East) stops without going back
+    - South: Main Menu pages go back (Menu/Back); in a level, Settings goes back to Pause and Pause continues the game (`LevelUIManager`)
+    - the EventSystems keep the Input System's default UI actions, but `MenuFocus` swaps their Submit (East, Enter) and Cancel (South, Escape) at every scene load
+    - in Controller mode, when nothing is selected, the top-left button of the front-most screen is selected; on the Fail and Complete screens only after the D-pad / stick moves, so East still does Space's job first
+    - the selected button gets 『 』 corner pieces (top-left and bottom-right): flat pixel-art L pieces in the buttons' own style (dark outline, light top row, darker bottom row) but gold, lying on the button's corners, drawn by `MenuFocus` at startup, breathing out a little; it also shows its hover sprite and plays the hover click
+    - a screen can name the button to start on (`MenuFocus.Preferred`): Settings starts on the Sound slider (selected, not adjusting)
+    - Character Select: moving onto a card selects that character
+  - Settings Keys: the Device Button (Show Controller / Show Keyboard) switches the rows between Keyboard & Mouse and Controller; the view also follows the input mode
+    - Controller view: Jump, Dash, Attack can be rebound to another controller button (not Start, the sticks or D-pad up / down); Move is the Left Stick; Start stops the waiting
+    - names follow the connected controller: PlayStation (Cross, R1 ...) or Xbox (A, RB ...)
+    - Reset Keys resets only the shown device's keys
 - combat level Bow charge: Player keeps facing the move direction while charging, turns to Camera's forward only when the Arrow fires (Arrow still flies Camera's forward)
 - combat level Enemy spawn: spawn area shows a warning 1.5 sec before its Enemy spawn; Wave start 1.5 sec earlier, so Enemy spawn time is unchanged
 

@@ -534,7 +534,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
   m_Navigation:
-    m_Mode: 0
+    m_Mode: 3
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -552,7 +552,7 @@ MonoBehaviour:
   m_SpriteState:
     m_HighlightedSprite: {fileID: 21300000, guid: e3ecdaf4551e4084b85d23657537e819, type: 3}
     m_PressedSprite: {fileID: 21300000, guid: 63b24da79f784065996f2062c38e092f, type: 3}
-    m_SelectedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 21300000, guid: e3ecdaf4551e4084b85d23657537e819, type: 3}
     m_DisabledSprite: {fileID: 21300000, guid: d669caa169534238846f3e6a4a516323, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
@@ -685,7 +685,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
   m_Navigation:
-    m_Mode: 0
+    m_Mode: 3
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -703,7 +703,7 @@ MonoBehaviour:
   m_SpriteState:
     m_HighlightedSprite: {fileID: 21300000, guid: 27f911ec8ce746bc818607cacaab0bb9, type: 3}
     m_PressedSprite: {fileID: 21300000, guid: e828e5f2e2434b44a8091063c7057f7d, type: 3}
-    m_SelectedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 21300000, guid: 27f911ec8ce746bc818607cacaab0bb9, type: 3}
     m_DisabledSprite: {fileID: 21300000, guid: ded64bd79bfa43bca83dcee29bb864b2, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
@@ -1689,7 +1689,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
   m_Navigation:
-    m_Mode: 0
+    m_Mode: 3
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -1707,7 +1707,7 @@ MonoBehaviour:
   m_SpriteState:
     m_HighlightedSprite: {fileID: 21300000, guid: 69a90012daa745c394d671f36f014319, type: 3}
     m_PressedSprite: {fileID: 21300000, guid: 7b3e7407a65a4801874658be64e3232a, type: 3}
-    m_SelectedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 21300000, guid: 69a90012daa745c394d671f36f014319, type: 3}
     m_DisabledSprite: {fileID: 21300000, guid: 3f903d802a6a47aaa4d1134e674bdd8a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
@@ -1874,7 +1874,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
   m_Navigation:
-    m_Mode: 0
+    m_Mode: 3
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -1892,7 +1892,7 @@ MonoBehaviour:
   m_SpriteState:
     m_HighlightedSprite: {fileID: 21300000, guid: 27f911ec8ce746bc818607cacaab0bb9, type: 3}
     m_PressedSprite: {fileID: 21300000, guid: e828e5f2e2434b44a8091063c7057f7d, type: 3}
-    m_SelectedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 21300000, guid: 27f911ec8ce746bc818607cacaab0bb9, type: 3}
     m_DisabledSprite: {fileID: 21300000, guid: ded64bd79bfa43bca83dcee29bb864b2, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
@@ -2071,7 +2071,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
   m_Navigation:
-    m_Mode: 0
+    m_Mode: 3
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -2089,7 +2089,7 @@ MonoBehaviour:
   m_SpriteState:
     m_HighlightedSprite: {fileID: 21300000, guid: 27f911ec8ce746bc818607cacaab0bb9, type: 3}
     m_PressedSprite: {fileID: 21300000, guid: e828e5f2e2434b44a8091063c7057f7d, type: 3}
-    m_SelectedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 21300000, guid: 27f911ec8ce746bc818607cacaab0bb9, type: 3}
     m_DisabledSprite: {fileID: 21300000, guid: ded64bd79bfa43bca83dcee29bb864b2, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
@@ -2319,7 +2319,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
   m_Navigation:
-    m_Mode: 0
+    m_Mode: 3
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -2337,7 +2337,7 @@ MonoBehaviour:
   m_SpriteState:
     m_HighlightedSprite: {fileID: 21300000, guid: 27f911ec8ce746bc818607cacaab0bb9, type: 3}
     m_PressedSprite: {fileID: 21300000, guid: e828e5f2e2434b44a8091063c7057f7d, type: 3}
-    m_SelectedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 21300000, guid: 27f911ec8ce746bc818607cacaab0bb9, type: 3}
     m_DisabledSprite: {fileID: 21300000, guid: ded64bd79bfa43bca83dcee29bb864b2, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
@@ -4260,7 +4260,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
   m_Navigation:
-    m_Mode: 0
+    m_Mode: 3
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -4278,7 +4278,7 @@ MonoBehaviour:
   m_SpriteState:
     m_HighlightedSprite: {fileID: 21300000, guid: 27f911ec8ce746bc818607cacaab0bb9, type: 3}
     m_PressedSprite: {fileID: 21300000, guid: e828e5f2e2434b44a8091063c7057f7d, type: 3}
-    m_SelectedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 21300000, guid: 27f911ec8ce746bc818607cacaab0bb9, type: 3}
     m_DisabledSprite: {fileID: 21300000, guid: ded64bd79bfa43bca83dcee29bb864b2, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
@@ -4383,7 +4383,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
   m_Navigation:
-    m_Mode: 0
+    m_Mode: 3
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -4401,7 +4401,7 @@ MonoBehaviour:
   m_SpriteState:
     m_HighlightedSprite: {fileID: 21300000, guid: e3ecdaf4551e4084b85d23657537e819, type: 3}
     m_PressedSprite: {fileID: 21300000, guid: 63b24da79f784065996f2062c38e092f, type: 3}
-    m_SelectedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 21300000, guid: e3ecdaf4551e4084b85d23657537e819, type: 3}
     m_DisabledSprite: {fileID: 21300000, guid: d669caa169534238846f3e6a4a516323, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
@@ -4919,7 +4919,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
   m_Navigation:
-    m_Mode: 0
+    m_Mode: 3
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -4937,7 +4937,7 @@ MonoBehaviour:
   m_SpriteState:
     m_HighlightedSprite: {fileID: 21300000, guid: 27f911ec8ce746bc818607cacaab0bb9, type: 3}
     m_PressedSprite: {fileID: 21300000, guid: e828e5f2e2434b44a8091063c7057f7d, type: 3}
-    m_SelectedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 21300000, guid: 27f911ec8ce746bc818607cacaab0bb9, type: 3}
     m_DisabledSprite: {fileID: 21300000, guid: ded64bd79bfa43bca83dcee29bb864b2, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
@@ -5808,7 +5808,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
   m_Navigation:
-    m_Mode: 0
+    m_Mode: 3
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -5826,7 +5826,7 @@ MonoBehaviour:
   m_SpriteState:
     m_HighlightedSprite: {fileID: 21300000, guid: 27f911ec8ce746bc818607cacaab0bb9, type: 3}
     m_PressedSprite: {fileID: 21300000, guid: e828e5f2e2434b44a8091063c7057f7d, type: 3}
-    m_SelectedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 21300000, guid: 27f911ec8ce746bc818607cacaab0bb9, type: 3}
     m_DisabledSprite: {fileID: 21300000, guid: ded64bd79bfa43bca83dcee29bb864b2, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
@@ -6528,7 +6528,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
   m_Navigation:
-    m_Mode: 0
+    m_Mode: 3
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -6546,7 +6546,7 @@ MonoBehaviour:
   m_SpriteState:
     m_HighlightedSprite: {fileID: 21300000, guid: 69a90012daa745c394d671f36f014319, type: 3}
     m_PressedSprite: {fileID: 21300000, guid: 7b3e7407a65a4801874658be64e3232a, type: 3}
-    m_SelectedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 21300000, guid: 69a90012daa745c394d671f36f014319, type: 3}
     m_DisabledSprite: {fileID: 21300000, guid: 3f903d802a6a47aaa4d1134e674bdd8a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
@@ -7098,7 +7098,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
   m_Navigation:
-    m_Mode: 0
+    m_Mode: 3
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -7116,7 +7116,7 @@ MonoBehaviour:
   m_SpriteState:
     m_HighlightedSprite: {fileID: 21300000, guid: 27f911ec8ce746bc818607cacaab0bb9, type: 3}
     m_PressedSprite: {fileID: 21300000, guid: e828e5f2e2434b44a8091063c7057f7d, type: 3}
-    m_SelectedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 21300000, guid: 27f911ec8ce746bc818607cacaab0bb9, type: 3}
     m_DisabledSprite: {fileID: 21300000, guid: ded64bd79bfa43bca83dcee29bb864b2, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
@@ -8794,7 +8794,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
   m_Navigation:
-    m_Mode: 0
+    m_Mode: 3
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -8812,7 +8812,7 @@ MonoBehaviour:
   m_SpriteState:
     m_HighlightedSprite: {fileID: 21300000, guid: 27f911ec8ce746bc818607cacaab0bb9, type: 3}
     m_PressedSprite: {fileID: 21300000, guid: e828e5f2e2434b44a8091063c7057f7d, type: 3}
-    m_SelectedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 21300000, guid: 27f911ec8ce746bc818607cacaab0bb9, type: 3}
     m_DisabledSprite: {fileID: 21300000, guid: ded64bd79bfa43bca83dcee29bb864b2, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
@@ -9101,7 +9101,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
   m_Navigation:
-    m_Mode: 0
+    m_Mode: 3
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -9119,7 +9119,7 @@ MonoBehaviour:
   m_SpriteState:
     m_HighlightedSprite: {fileID: 21300000, guid: 69a90012daa745c394d671f36f014319, type: 3}
     m_PressedSprite: {fileID: 21300000, guid: 7b3e7407a65a4801874658be64e3232a, type: 3}
-    m_SelectedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 21300000, guid: 69a90012daa745c394d671f36f014319, type: 3}
     m_DisabledSprite: {fileID: 21300000, guid: 3f903d802a6a47aaa4d1134e674bdd8a, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
@@ -9572,7 +9572,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
   m_Navigation:
-    m_Mode: 0
+    m_Mode: 3
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -9590,7 +9590,7 @@ MonoBehaviour:
   m_SpriteState:
     m_HighlightedSprite: {fileID: 21300000, guid: 27f911ec8ce746bc818607cacaab0bb9, type: 3}
     m_PressedSprite: {fileID: 21300000, guid: e828e5f2e2434b44a8091063c7057f7d, type: 3}
-    m_SelectedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 21300000, guid: 27f911ec8ce746bc818607cacaab0bb9, type: 3}
     m_DisabledSprite: {fileID: 21300000, guid: ded64bd79bfa43bca83dcee29bb864b2, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
@@ -10973,7 +10973,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
   m_Navigation:
-    m_Mode: 0
+    m_Mode: 3
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -10991,7 +10991,7 @@ MonoBehaviour:
   m_SpriteState:
     m_HighlightedSprite: {fileID: 21300000, guid: 27f911ec8ce746bc818607cacaab0bb9, type: 3}
     m_PressedSprite: {fileID: 21300000, guid: e828e5f2e2434b44a8091063c7057f7d, type: 3}
-    m_SelectedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 21300000, guid: 27f911ec8ce746bc818607cacaab0bb9, type: 3}
     m_DisabledSprite: {fileID: 21300000, guid: ded64bd79bfa43bca83dcee29bb864b2, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
@@ -11198,7 +11198,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
   m_Navigation:
-    m_Mode: 0
+    m_Mode: 3
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -11216,7 +11216,7 @@ MonoBehaviour:
   m_SpriteState:
     m_HighlightedSprite: {fileID: 21300000, guid: e3ecdaf4551e4084b85d23657537e819, type: 3}
     m_PressedSprite: {fileID: 21300000, guid: 63b24da79f784065996f2062c38e092f, type: 3}
-    m_SelectedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 21300000, guid: e3ecdaf4551e4084b85d23657537e819, type: 3}
     m_DisabledSprite: {fileID: 21300000, guid: d669caa169534238846f3e6a4a516323, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
@@ -11702,7 +11702,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
   m_Navigation:
-    m_Mode: 0
+    m_Mode: 3
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -11720,7 +11720,7 @@ MonoBehaviour:
   m_SpriteState:
     m_HighlightedSprite: {fileID: 21300000, guid: e3ecdaf4551e4084b85d23657537e819, type: 3}
     m_PressedSprite: {fileID: 21300000, guid: 63b24da79f784065996f2062c38e092f, type: 3}
-    m_SelectedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 21300000, guid: e3ecdaf4551e4084b85d23657537e819, type: 3}
     m_DisabledSprite: {fileID: 21300000, guid: d669caa169534238846f3e6a4a516323, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal
@@ -11989,7 +11989,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
   m_Navigation:
-    m_Mode: 0
+    m_Mode: 3
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
@@ -12007,7 +12007,7 @@ MonoBehaviour:
   m_SpriteState:
     m_HighlightedSprite: {fileID: 21300000, guid: 27f911ec8ce746bc818607cacaab0bb9, type: 3}
     m_PressedSprite: {fileID: 21300000, guid: e828e5f2e2434b44a8091063c7057f7d, type: 3}
-    m_SelectedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 21300000, guid: 27f911ec8ce746bc818607cacaab0bb9, type: 3}
     m_DisabledSprite: {fileID: 21300000, guid: ded64bd79bfa43bca83dcee29bb864b2, type: 3}
   m_AnimationTriggers:
     m_NormalTrigger: Normal

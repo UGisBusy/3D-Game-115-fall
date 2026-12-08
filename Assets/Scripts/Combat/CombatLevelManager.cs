@@ -386,7 +386,7 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
     {
         fadeTime += dt;
         levelUI.SetFade(duration > 0f ? fadeTime / duration : 1f);
-        bool skipped = Time.frameCount != fadeStartFrame && WasPressed(confirmAction);
+        bool skipped = Time.frameCount != fadeStartFrame && ConfirmPressed();
         return skipped || fadeTime >= duration;
     }
 
@@ -417,7 +417,7 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
     private void FailTick(float dt)
     {
         // Fail Screen: Space retries.
-        if (WasPressed(confirmAction))
+        if (ConfirmPressed())
             LevelTransitions.RaiseRetryRequested();
     }
 
@@ -444,7 +444,7 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
     private void CompleteTick(float dt)
     {
         // Space: skip the results reveal, then go back to the Main Menu.
-        if (WasPressed(confirmAction) && !levelUI.SkipCompleteResults())
+        if (ConfirmPressed() && !levelUI.SkipCompleteResults())
             LevelTransitions.RaiseExitRequested();
     }
 
@@ -588,6 +588,11 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
     }
 
     private bool PausePressed() => WasPressed(pauseAction);
+
+    // Space / the controller's South. Not when the controller has a button selected: then South presses
+    // that button instead (UI Submit).
+    private bool ConfirmPressed() =>
+        WasPressed(confirmAction) && !UISystem.MenuFocus.IsUiPress(confirmAction.action);
 
     private static bool WasPressed(InputActionReference reference) =>
         reference != null && reference.action.WasPressedThisFrame();

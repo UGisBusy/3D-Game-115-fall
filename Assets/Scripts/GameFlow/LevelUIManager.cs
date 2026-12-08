@@ -1,5 +1,6 @@
 using UISystem;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
@@ -8,6 +9,7 @@ using UnityEngine.UI;
 /// and the level timer label in the HUD (the Level Manager sends the time with ShowTime).
 /// The Pause Screen's Settings Button swaps it for the Settings Screen; its Back Button swaps them back.
 /// The Pause Screen's Respawn Button continues the game, then raises LevelEvents.RespawnRequested.
+/// The controller's Back (South): Settings Screen -> Pause Screen, Pause Screen -> continue the game.
 /// The Settings Screen hides the HUD, as its window is too big to keep clear of it.
 /// Buttons only raise LevelTransitions / LevelEvents, so this needs no ref to the Level Manager,
 /// and the same prefab works in every level scene. Keyboard (ESC / Space) is handled by the Level Manager.
@@ -233,6 +235,25 @@ public class LevelUIManager : MonoBehaviour
 
     public void HideAll() => ShowOnly(null);
 
+    // Controller Back. Keyboard ESC is the Level Manager's Pause (continues from both screens).
+    private void Update()
+    {
+        Gamepad pad = Gamepad.current;
+        if (
+            pad == null
+            || !pad.buttonSouth.wasPressedThisFrame
+            || SettingsMenu.IsRebinding
+            || MenuFocus.ConsumesBack // it stopped adjusting a slider
+        )
+            return;
+        if (SettingsPanel.activeSelf)
+            ShowPause();
+        else if (PausePanel.activeSelf)
+            LevelTransitions.RaiseContinueRequested();
+    }
+
+    private void OnDestroy() => MenuFocus.WaitForNavigation = false; // back in the Main Menu
+
     // ---------------- Timer ----------------
 
     public void ShowTime(float seconds) => timerText.text = FormatTime(seconds);
@@ -262,6 +283,9 @@ public class LevelUIManager : MonoBehaviour
 
     private void ShowOnly(GameObject panel)
     {
+        // Controller: Fail and Complete keep South for their Confirm until the D-pad / stick picks a button.
+        MenuFocus.WaitForNavigation = panel == FailPanel || panel == CompletePanel;
+
         PausePanel.SetActive(PausePanel == panel);
         SettingsPanel.SetActive(SettingsPanel == panel);
         FailPanel.SetActive(FailPanel == panel);

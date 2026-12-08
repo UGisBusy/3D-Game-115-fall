@@ -164,9 +164,10 @@ The Player has to know the Star appeared, wherever they are in the level:
 - A firework and a sound play on the Star.
 
 ## Controls
-Same as the Player (WASD, Space, Right Click dash, mouse camera), plus:
-- **ESC** to pause and continue.
-- **Space** on the Fail screen to retry. On the Complete screen it skips the results, then goes back to the Main Menu.
+Same as the Player (WASD, Space, Right Click dash, mouse camera; controller: Left Stick, South, Right Bumper, Right Stick), plus:
+- **ESC** (controller **Start**) to pause and continue.
+- **Space** (controller **East**) on the Fail screen to retry. On the Complete screen it skips the results, then goes back to the Main Menu. With a controller, once the D-pad / stick has picked a button, East presses that button instead.
+- Controller **South** goes back: Settings to Pause, Pause continues the game.
 
 ## Planned
 - Assets for the level.

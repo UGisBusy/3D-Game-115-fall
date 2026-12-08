@@ -109,7 +109,17 @@ public class SequenceManager : MonoBehaviour
         instance = null;
     }
 
-    private void OnBackPerformed(InputAction.CallbackContext _) => MenuEvents.RaiseBackRequested();
+    // The controller's Back (South) is not Back while Settings waits for a new button (it may be that button)
+    // or while a slider is being adjusted (it stops that).
+    private void OnBackPerformed(InputAction.CallbackContext context)
+    {
+        if (
+            context.control?.device is Gamepad
+            && (UISystem.SettingsMenu.IsRebinding || UISystem.MenuFocus.ConsumesBack)
+        )
+            return;
+        MenuEvents.RaiseBackRequested();
+    }
 
     // Start: checkpoint 0, timer 0, counts 0. Load (Start From Checkpoint): see ResumeCheckpoint / ResumeTime /
     // ResumeStats.

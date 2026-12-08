@@ -479,8 +479,7 @@ namespace ObstacleLevel
         {
             fadeTime += dt;
             levelUI.SetFade(duration > 0f ? fadeTime / duration : 1f);
-            bool skipped =
-                Time.frameCount != fadeStartFrame && confirmAction.action.WasPressedThisFrame();
+            bool skipped = Time.frameCount != fadeStartFrame && ConfirmPressed();
             return skipped || fadeTime >= duration;
         }
 
@@ -508,7 +507,7 @@ namespace ObstacleLevel
         private void FailTick(float dt)
         {
             // Fail Screen: Space retries.
-            if (confirmAction.action.WasPressedThisFrame())
+            if (ConfirmPressed())
                 LevelTransitions.RaiseRetryRequested();
         }
 
@@ -532,9 +531,15 @@ namespace ObstacleLevel
         private void CompleteTick(float dt)
         {
             // Complete Screen: Space skips the results reveal, then goes back to the Main Menu.
-            if (confirmAction.action.WasPressedThisFrame() && !levelUI.SkipCompleteResults())
+            if (ConfirmPressed() && !levelUI.SkipCompleteResults())
                 LevelTransitions.RaiseExitRequested();
         }
+
+        // Space / the controller's South. Not when the controller has a button selected: then South presses
+        // that button instead (UI Submit).
+        private bool ConfirmPressed() =>
+            confirmAction.action.WasPressedThisFrame()
+            && !UISystem.MenuFocus.IsUiPress(confirmAction.action);
 
         // The Complete Screen's rows, top to bottom: time, damage taken, respawns.
         private LevelResult[] Results() =>

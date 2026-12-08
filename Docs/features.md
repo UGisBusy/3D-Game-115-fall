@@ -19,6 +19,8 @@ NOTIFY CHANGE:
 - combat level Wave Info: remove enemy formation, add count and delay; Enemy spawn at random position in area
 - leaving a level (Level Complete Screen, Pause Menu exit buttons) goes back to Main Menu instead of Level Select Menu
 - level screens confirm with Space instead of Enter (Fail Screen: retry, Level Complete Screen: back to Main Menu)
+- Settings Dash Mode (General, under Show HUD): Camera = dash toward the camera's forward (as before; on the ground never down), Character = dash straight ahead of where the character faces, always level (`GameSettings.dashTowardFacing`, read by `DashState`)
+  - in Character mode only, hovering or selecting the Dash Mode button pops up a tip above it (`HoverTip.Shown`, set by `SettingsMenu`): Character mode can't dash upward or downward, recommended only for the Combat level (`HoverTip`: a pixel-art speech bubble, light orange with a plain brown edge, a shadow under it and a tail pointing at the button; Message, colors, width and font size on the component; drawn at the first show)
 - controller support (any gamepad the Input System knows: Xbox, PlayStation, Switch Pro ...), next to keyboard and mouse:
   - input mode (`MenuFocus`, made at startup): any controller input switches to Controller mode, moving the mouse or pressing a key switches back to Keyboard & Mouse mode; Controller mode hides the menu cursor
   - Left Stick move, Right Stick camera (Stick Speed on `OrbitCamera`, times the Settings sensitivity), D-pad up / down zoom (held: Pad Zoom Speed per second)

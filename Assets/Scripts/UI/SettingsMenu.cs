@@ -15,6 +15,7 @@ namespace UISystem
     ///   Sound, Music       -> a volume slider, and a Mute button that keeps the slider's volume for Unmute
     ///   Mouse Sensitivity  -> a slider that multiplies the camera's own sensitivity
     ///   Invert Camera, HUD -> buttons that switch On / Off
+    ///   Dash Mode          -> a button that switches Camera (dash toward the camera's forward) / Character (its front)
     ///   Keys               -> click one, then press the new key or mouse button. Escape can't be a key: it still
     ///                         goes back, which stops the waiting. Reset Keys gives back the original keys.
     ///                         Device Button switches the rows between Keyboard &amp; Mouse and Controller; the view also
@@ -79,6 +80,14 @@ namespace UISystem
         [SerializeField]
         private TMP_Text hudLabel;
 
+        [SerializeField]
+        private Button dashButton;
+
+        [SerializeField]
+        private TMP_Text dashLabel;
+
+        private HoverTip dashTip; // on the Dash Button, optional: shown only in Character mode
+
         [Header("Keys")]
         [SerializeField]
         private KeyRow[] keys;
@@ -105,6 +114,14 @@ namespace UISystem
 
         [SerializeField]
         private string offText = "Off";
+
+        [Tooltip("Dash Mode: dash toward the camera's forward.")]
+        [SerializeField]
+        private string dashCameraText = "Camera";
+
+        [Tooltip("Dash Mode: dash toward the character's front.")]
+        [SerializeField]
+        private string dashFacingText = "Character";
 
         [Tooltip("Shown on a key while it waits for the new key.")]
         [SerializeField]
@@ -195,6 +212,11 @@ namespace UISystem
                 throw new NullReferenceException("Settings Menu is missing a HUD element");
             }
 
+            if (dashButton == null || dashLabel == null)
+            {
+                throw new NullReferenceException("Settings Menu is missing a Dash Mode element");
+            }
+
             // Keys checks (Actions reads the first row's asset)
             if (keys == null || keys.Length == 0)
             {
@@ -239,6 +261,10 @@ namespace UISystem
             musicMuteButton.onClick.AddListener(() => Change(s => s.musicMuted = !s.musicMuted));
             invertButton.onClick.AddListener(() => Change(s => s.invertY = !s.invertY));
             hudButton.onClick.AddListener(() => Change(s => s.showHud = !s.showHud));
+            dashTip = dashButton.GetComponent<HoverTip>();
+            dashButton.onClick.AddListener(() =>
+                Change(s => s.dashTowardFacing = !s.dashTowardFacing)
+            );
 
             foreach (KeyRow row in keys)
             {
@@ -373,6 +399,11 @@ namespace UISystem
             musicMuteLabel.text = MuteText(settings.musicMuted);
             invertLabel.text = OnOffText(settings.invertY);
             hudLabel.text = OnOffText(settings.showHud);
+            dashLabel.text = settings.dashTowardFacing ? dashFacingText : dashCameraText;
+            if (dashTip != null)
+            {
+                dashTip.Shown = settings.dashTowardFacing; // its warning is about Character mode
+            }
 
             foreach (KeyRow row in keys)
             {

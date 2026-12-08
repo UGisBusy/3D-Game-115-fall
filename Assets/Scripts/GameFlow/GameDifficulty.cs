@@ -33,4 +33,12 @@ public static class GameDifficulty
     }
 
     public static bool IsEasy => Current == Difficulty.Easy;
+
+    // Rich text colors for the difficulty names (Level Select's Mode button, the Save Load cards' records).
+    public const string EasyColor = "#298C26";
+    public const string NormalColor = "#C72929";
+
+    // The difficulty's name in bold and its color, as TMP rich text.
+    public static string ColoredName(Difficulty difficulty) =>
+        $"<b><color={(difficulty == Difficulty.Easy ? EasyColor : NormalColor)}>{difficulty}</color></b>";
 }

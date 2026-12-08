@@ -145,34 +145,41 @@ namespace UISystem
             return parent != null ? parent.GetComponent<Image>() : null;
         }
 
-        // Normal progress, with the Easy progress after it in brackets when there is any.
-        private string Describe(SaveSystem.Profile p)
+        // One line per level, each record as Easy over Normal (the Easy number raised in green, the Normal one
+        // lowered in red, a 45 degree fraction slash between them):
+        //   Obstacle: [flag] Checkpoint reached   [crystal] Crystals collected
+        //   Combat:   [sword] Waves cleared
+        // The icons line up in columns (em = the font size). Icons are the TMP Sprite Asset
+        // Resources/Sprite Assets/ProfileIcons. Nothing saved counts as 0.
+        private const string IconColumn = "<pos=5em>";
+        private const string CrystalColumn = "<pos=9.5em>";
+
+        private static string Describe(SaveSystem.Profile p)
         {
             SaveSystem.Progress easy = p.easy ?? new SaveSystem.Progress();
-            string obstacle = Obstacle(p);
-            if (easy.obstacleCheckpoint >= 0)
-                obstacle += $" (Easy: {Obstacle(easy)})";
-            string combat = Combat(p.combatCheckpoint);
-            if (easy.combatCheckpoint >= 0)
-                combat += $" (Easy: {Combat(easy.combatCheckpoint)})";
-            return $"Obstacle Level: {obstacle}\nCombat Level: {combat}";
-        }
-
-        // checkpoint 0 is where the Obstacle level starts. Icons, so the Crystals fit on the same line:
-        // the TMP Sprite Asset Resources/Sprite Assets/ProfileIcons.
-        private static string Obstacle(SaveSystem.Progress p)
-        {
             string obstacle =
-                p.obstacleCheckpoint < 0 ? "not started"
-                : p.obstacleCheckpoint == 0 ? "Start"
-                : $"<sprite=\"ProfileIcons\" name=\"Checkpoint\"> {p.obstacleCheckpoint}";
-            if (p.obstacleCheckpoint >= 0)
-                obstacle +=
-                    $"   <sprite=\"ProfileIcons\" name=\"Crystal\"> {p.obstacleCrystals.Length}";
-            return obstacle;
+                $"{IconColumn}{Icon("Checkpoint")} {Record(Checkpoint(easy), Checkpoint(p))}"
+                + $"{CrystalColumn}{Icon("Crystal")} {Record(Crystals(easy), Crystals(p))}";
+            string combat = $"{IconColumn}{Icon("Sword")} {Record(Waves(easy), Waves(p))}";
+            return $"Obstacle:{obstacle}\nCombat:{combat}";
         }
 
-        private static string Combat(int checkpoint) =>
-            checkpoint < 0 ? "not started" : $"wave {checkpoint + 1}";
+        private static string Icon(string name) => $"<sprite=\"ProfileIcons\" name=\"{name}\">";
+
+        // Offsets center both numbers on the slash (Liberation Sans, slash at 125%): the slash's middle sits higher
+        // than the numbers' and it leans into the space after it, so Normal is lowered less and moved back a little.
+        private static string Record(int easy, int normal) =>
+            $"<voffset=0.38em><b><color={GameDifficulty.EasyColor}>{easy}</color></b></voffset>"
+            + "<size=125%>\u2044</size><space=-0.06em>"
+            + $"<voffset=-0.22em><b><color={GameDifficulty.NormalColor}>{normal}</color></b></voffset>";
+
+        // the active Checkpoint's number (0 = where the level starts)
+        private static int Checkpoint(SaveSystem.Progress p) => Mathf.Max(0, p.obstacleCheckpoint);
+
+        private static int Crystals(SaveSystem.Progress p) =>
+            p.obstacleCheckpoint < 0 ? 0 : p.obstacleCrystals.Length;
+
+        // the saved Wave is the one in progress (0-based), so it is also how many are cleared
+        private static int Waves(SaveSystem.Progress p) => Mathf.Max(0, p.combatCheckpoint);
     }
 }

@@ -85,6 +85,12 @@ MonoBehaviour:
     m_Scale: 1
     m_Name: Checkpoint
     m_HashCode: -213273814
+  - m_ElementType: 2
+    m_Unicode: 0
+    m_GlyphIndex: 2
+    m_Scale: 1
+    m_Name: Sword
+    m_HashCode: 99018877
   m_SpriteGlyphTable:
   - m_Index: 0
     m_Metrics:
@@ -110,6 +116,21 @@ MonoBehaviour:
       m_HorizontalAdvance: 74
     m_GlyphRect:
       m_X: 74
+      m_Y: 0
+      m_Width: 74
+      m_Height: 74
+    m_Scale: 1
+    m_AtlasIndex: 0
+    sprite: {fileID: 0}
+  - m_Index: 2
+    m_Metrics:
+      m_Width: 74
+      m_Height: 74
+      m_HorizontalBearingX: 0
+      m_HorizontalBearingY: 62
+      m_HorizontalAdvance: 74
+    m_GlyphRect:
+      m_X: 148
       m_Y: 0
       m_Width: 74
       m_Height: 74

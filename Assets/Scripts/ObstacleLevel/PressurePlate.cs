@@ -11,6 +11,7 @@ namespace ObstacleLevel
     /// (its collider is the pad). Touching the edge does nothing.
     /// To walk through the Gate, the Player has to leave a box on the plate.
     /// Pressed at the start (a box Load put on it) -> the Gate is open at once, without moving.
+    /// Save keeps which box holds it down (PressingBox); Load puts that box back on it (PushableBox.PlaceOn).
     /// </summary>
     [RequireComponent(typeof(Collider))]
     public class PressurePlate : MonoBehaviour
@@ -52,8 +53,26 @@ namespace ObstacleLevel
             gate.SetOpen(pressed, instant: first);
         }
 
+        // The pad (its trigger collider), for a box to be put on it.
+        public Bounds Pad => area.bounds;
+
         // Pressed when the Player or one box covers enough of the pad.
-        private bool IsPressed()
+        private bool IsPressed() => FindPresser(boxesOnly: false) != null;
+
+        // The box holding the plate down, or null (nothing, or only the Player, who can't stay there).
+        public PushableBox PressingBox()
+        {
+            Collider presser = FindPresser(boxesOnly: true);
+            if (presser == null)
+            {
+                return null;
+            }
+
+            return presser.GetComponent<PushableBox>();
+        }
+
+        // The first Player or box covering enough of the pad.
+        private Collider FindPresser(bool boxesOnly)
         {
             Bounds pad = area.bounds;
             int count = Physics.OverlapBoxNonAlloc(
@@ -69,15 +88,16 @@ namespace ObstacleLevel
             {
                 Collider other = buffer[i];
                 bool presser =
-                    other.TryGetComponent(out Player _) || other.TryGetComponent(out PushableBox _);
+                    other.TryGetComponent(out PushableBox _)
+                    || (!boxesOnly && other.TryGetComponent(out Player _));
 
                 if (presser && Coverage(other.bounds, pad) >= pressThreshold)
                 {
-                    return true;
+                    return other;
                 }
             }
 
-            return false;
+            return null;
         }
 
         // Seen from above: the share of the pad's area that the other object is over, 0 to 1.

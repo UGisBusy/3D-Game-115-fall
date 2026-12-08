@@ -23,9 +23,10 @@ namespace ObstacleLevel
     ///   Fail     --ExitRequested-->     Exit      Back To Menu Button
     ///   Complete --ExitRequested-->     Exit      Space or Back To Menu Button
     /// Pause / Fail Save Button: LevelEvents.SaveRequested (no state change). Saves the active Checkpoint,
-    /// the level timer and the results' counts (damage taken, respawns), the collected Crystals, the broken Breakable Walls and where the boxes are (a box left on a Pressure Plate
-    /// keeps its Gate open), into the current difficulty's saves (SaveSystem.Current);
-    /// Load (SequenceManager.FromSave) restores them.
+    /// the level timer and the results' counts (damage taken, respawns), the collected Crystals, the broken Breakable Walls and
+    /// which box holds each Pressure Plate down, into the current difficulty's saves (SaveSystem.Current);
+    /// Load (SequenceManager.FromSave) restores them: that box is put back on its plate (so its Gate is open), every
+    /// other box is at its start.
     /// Level timer: runs only in Play, so it stops while paused, dying / dead and completing / complete.
     /// It is also the time of day: the Day Night Cycle follows it (so a loaded game has the same sky).
     /// Respawning keeps it running; it starts at the time given to StartLevel (0 from the beginning, the saved time on Load).
@@ -78,10 +79,16 @@ namespace ObstacleLevel
         private BreakableWall[] breakableWalls = new BreakableWall[0];
 
         [Tooltip(
-            "Every Crate and Boulder in the level. The save keeps their positions in this order."
+            "Every Crate and Boulder in the level. The save names the box on each plate by its index here."
         )]
         [SerializeField]
         private PushableBox[] boxes = new PushableBox[0];
+
+        [Tooltip(
+            "Every Pressure Plate in the level. The save keeps, for each, which box holds it down; Load puts it back."
+        )]
+        [SerializeField]
+        private PressurePlate[] plates = new PressurePlate[0];
 
         [Tooltip("The Star in the scene. Hidden until every Crystal is collected.")]
         [SerializeField]
@@ -168,6 +175,7 @@ namespace ObstacleLevel
             CheckFilled(crystals, "Crystal");
             CheckFilled(breakableWalls, "Breakable Wall");
             CheckFilled(boxes, "Box");
+            CheckFilled(plates, "Pressure Plate");
 
             BuildStateMachine();
             SequenceManager.RegisterLevelManager(this);
@@ -340,7 +348,26 @@ namespace ObstacleLevel
         private void OnRespawnRequested()
         {
             respawns++;
+            ResetLooseBoxes();
             spawnManager.SpawnPlayer();
+        }
+
+        // On a respawn (Retry, Respawn Button): every box that isn't holding a Pressure Plate down goes back to its
+        // start (break / respawn effects), so a half pushed puzzle starts over; a box on a plate stays,
+        // as Load would keep it. Not at the level's start: a box Load put on its plate must stay there.
+        private void ResetLooseBoxes()
+        {
+            var onPlates = new HashSet<PushableBox>();
+            foreach (PressurePlate plate in plates)
+            {
+                PushableBox box = plate.PressingBox();
+                if (box != null)
+                    onPlates.Add(box);
+            }
+
+            foreach (PushableBox box in boxes)
+                if (!onPlates.Contains(box))
+                    box.ReturnToStart();
         }
 
         // Dying darkens the screen while the death effect plays, then the Fail Screen freezes the level
@@ -512,7 +539,11 @@ namespace ObstacleLevel
         }
 
         // Respawn at the active Checkpoint (the last one the Player touched).
-        private void OnRetryRequested() => spawnManager.SpawnPlayer();
+        private void OnRetryRequested()
+        {
+            ResetLooseBoxes();
+            spawnManager.SpawnPlayer();
+        }
 
         // ---------------- Complete ----------------
 
@@ -565,7 +596,11 @@ namespace ObstacleLevel
             save.obstacleStats = new RunStats { damageTaken = damageTaken, respawns = respawns };
             save.obstacleCrystals = DestroyedIndices(crystals);
             save.obstacleWalls = DestroyedIndices(breakableWalls);
-            save.obstacleBoxes = System.Array.ConvertAll(boxes, box => box.SavedPosition);
+            // the Player standing on a plate doesn't count: only a box keeps it down after Load
+            save.obstaclePlates = System.Array.ConvertAll(
+                plates,
+                plate => System.Array.IndexOf(boxes, plate.PressingBox())
+            );
             SaveSystem.Save(profile, data);
             Debug.Log(
                 $"Saved obstacle level at checkpoint {activeCheckpoint}, time {LevelUIManager.FormatTime(levelTime)}, "
@@ -586,7 +621,7 @@ namespace ObstacleLevel
             return destroyed.ToArray();
         }
 
-        // Load: before the level starts, the saved Crystals and Walls are removed and the boxes moved
+        // Load: before the level starts, the saved Crystals and Walls are removed and each saved plate gets its box back
         // (from the current difficulty's saves). The sky follows the saved level timer (StartLevel's time).
         private void LoadProgress()
         {
@@ -596,9 +631,14 @@ namespace ObstacleLevel
             crystalCollected = DestroyAt(crystals, save.obstacleCrystals);
             DestroyAt(breakableWalls, save.obstacleWalls);
 
-            // a save from before the level changed may have fewer boxes
-            for (int i = 0; i < Mathf.Min(boxes.Length, save.obstacleBoxes.Length); i++)
-                boxes[i].SavedPosition = save.obstacleBoxes[i];
+            // The other boxes stay at their starts. A save from before the level changed may name
+            // plates or boxes that aren't in the lists: skipped.
+            for (int i = 0; i < Mathf.Min(plates.Length, save.obstaclePlates.Length); i++)
+            {
+                int box = save.obstaclePlates[i];
+                if (box >= 0 && box < boxes.Length)
+                    boxes[box].PlaceOn(plates[i]);
+            }
         }
 
         // Destroys the elements at these indices; returns how many. An index that is not in the list (a save

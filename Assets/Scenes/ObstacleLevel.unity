@@ -47091,6 +47091,12 @@ MonoBehaviour:
   - {fileID: 214477200724163494}
   - {fileID: 214477200717049049}
   - {fileID: 214477200748707447}
+  plates:
+  - {fileID: 3872966072815346952}
+  - {fileID: 3872966072466774256}
+  - {fileID: 3872966073171108960}
+  - {fileID: 3872966074482980892}
+  - {fileID: 3872966074199244615}
   star: {fileID: 1797983363}
   starSky: {fileID: 2100000, guid: 6e00f8b39315691449f256740a5cb862, type: 2}
   starAppearedEffect:
@@ -180266,3 +180272,58 @@ SceneRoots:
   - {fileID: 117907476}
   - {fileID: 434616932}
   - {fileID: 448434989}
+--- !u!114 &3872966072815346952 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3872966072837340207, guid: 30c1927c4eebf2641bc7eee8a80fbdc7, type: 3}
+  m_PrefabInstance: {fileID: 64461095}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2d4d73c8b4339949a4ae8e5d0c274f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ObstacleLevel.PressurePlate
+--- !u!114 &3872966072466774256 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3872966072837340207, guid: 30c1927c4eebf2641bc7eee8a80fbdc7, type: 3}
+  m_PrefabInstance: {fileID: 371090655}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2d4d73c8b4339949a4ae8e5d0c274f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ObstacleLevel.PressurePlate
+--- !u!114 &3872966073171108960 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3872966072837340207, guid: 30c1927c4eebf2641bc7eee8a80fbdc7, type: 3}
+  m_PrefabInstance: {fileID: 1008408655}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2d4d73c8b4339949a4ae8e5d0c274f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ObstacleLevel.PressurePlate
+--- !u!114 &3872966074482980892 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3872966072837340207, guid: 30c1927c4eebf2641bc7eee8a80fbdc7, type: 3}
+  m_PrefabInstance: {fileID: 1848214579}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2d4d73c8b4339949a4ae8e5d0c274f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ObstacleLevel.PressurePlate
+--- !u!114 &3872966074199244615 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3872966072837340207, guid: 30c1927c4eebf2641bc7eee8a80fbdc7, type: 3}
+  m_PrefabInstance: {fileID: 1901265768}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2d4d73c8b4339949a4ae8e5d0c274f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ObstacleLevel.PressurePlate

@@ -14,8 +14,10 @@ namespace ObstacleLevel
     ///   Something breaks it    -> a break effect, then it respawns at its start, as soon as nothing is in the way there
     ///   Its start is taken     -> it waits out of sight until the start is free, so it never respawns inside a box or the Player
     ///   Its start              -> a marker on the floor shows it, once the box is moved away
-    ///   Player respawns        -> nothing happens, a box stays wherever it is
-    ///   Save / Load            -> SavedPosition, so a box left on a Pressure Plate keeps its Gate open after Load
+    ///   Player respawns        -> ReturnToStart (ObstacleLevelManager): a box not holding a Pressure Plate down
+    ///                             breaks and respawns at its start; one on a plate stays, so its Gate stays open
+    ///   Save / Load            -> only a box holding a Pressure Plate down is saved (by the plate); Load puts it back
+    ///                             on that plate with PlaceOn, so its Gate is open again. Every other box is at its start.
     /// Each type decides how the Player moves it, in OnPushed and Step.
     /// </summary>
     [RequireComponent(typeof(Rigidbody), typeof(BoxCollider))]
@@ -78,24 +80,48 @@ namespace ObstacleLevel
         // Where it started and where it respawns.
         protected Vector3 StartPosition => startPosition;
 
-        // Where it is, for Save. A broken box waiting out of sight is saved at its start, where it respawns.
-        // Load sets the Rigidbody too: with interpolation, a Transform set outside physics is moved back.
-        public Vector3 SavedPosition
+        // Load: stands the box on the middle of a Pressure Plate's pad, on the floor under it.
+        public void PlaceOn(PressurePlate plate)
         {
-            get
-            {
-                if (waitingForSpace)
-                {
-                    return startPosition;
-                }
+            Bounds pad = plate.Pad;
+            Bounds box = boxCollider.bounds;
+            float floor = FloorUnder(pad.center + Vector3.up * (pad.extents.y + Size.y), pad.min.y);
 
-                return rb.position;
-            }
-            set
+            // the box's bottom middle goes there; its pivot keeps the same offset from it
+            Vector3 bottomMiddle = new(box.center.x, box.min.y, box.center.z);
+            Vector3 target =
+                new Vector3(pad.center.x, floor, pad.center.z) + (rb.position - bottomMiddle);
+            MoveTo(target);
+        }
+
+        // Height of the first solid thing below `from` (not a box, not the Player); `fallback` if none.
+        private static float FloorUnder(Vector3 from, float fallback)
+        {
+            int count = Physics.RaycastNonAlloc(
+                from,
+                Vector3.down,
+                hits,
+                50f,
+                Physics.AllLayers,
+                QueryTriggerInteraction.Ignore
+            );
+
+            float best = float.MaxValue;
+            float floor = fallback;
+            for (int i = 0; i < count; i++)
             {
-                rb.position = value;
-                transform.position = value;
+                Collider other = hits[i].collider;
+                if (other.TryGetComponent(out PushableBox _) || other.TryGetComponent(out Player _))
+                {
+                    continue;
+                }
+                if (hits[i].distance < best)
+                {
+                    best = hits[i].distance;
+                    floor = hits[i].point.y;
+                }
             }
+            return floor;
         }
 
         private void Awake()
@@ -282,6 +308,18 @@ namespace ObstacleLevel
             return Mathf.Max(free, 0f);
         }
 
+        // Back to its start, with the break / respawn effects. Nothing happens to a box already there,
+        // or already broken and waiting for its start to be free.
+        public void ReturnToStart()
+        {
+            if (waitingForSpace || (rb.position - startPosition).sqrMagnitude < 0.01f)
+            {
+                return;
+            }
+
+            Break();
+        }
+
         // The box breaks where it is and respawns at its start, as soon as nothing is in the way there.
         // While it waits, it stays far under its start, out of sight, without falling.
         public virtual void Break()
@@ -298,7 +336,7 @@ namespace ObstacleLevel
             {
                 waitingForSpace = true;
                 rb.isKinematic = true;
-                transform.position = startPosition + Vector3.down * WaitDepth;
+                MoveTo(startPosition + Vector3.down * WaitDepth);
             }
         }
 
@@ -306,8 +344,17 @@ namespace ObstacleLevel
         {
             waitingForSpace = false;
             rb.isKinematic = false;
-            transform.position = startPosition;
+            MoveTo(startPosition);
             respawnEffect.Play(startPosition);
+        }
+
+        // Teleports the box. The Rigidbody too, not only the Transform: with interpolation (and transforms not
+        // synced to physics automatically), a Transform moved outside a physics step, e.g. by a respawn,
+        // is put back where the Rigidbody is on the next frame.
+        private void MoveTo(Vector3 position)
+        {
+            rb.position = position;
+            transform.position = position;
         }
 
         // Nothing solid at the start position, apart from the floor under it (the bottom is lifted like in FreeDistance).

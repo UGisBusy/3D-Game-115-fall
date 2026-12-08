@@ -32,7 +32,7 @@ public readonly struct LevelResult
 }
 
 /// <summary>
-/// Turns a measured value (lower is better: time, damage, misses, falls) into a grade:
+/// Turns a measured value (lower is better: time, damage, misses, respawns) into a grade:
 /// at or below A -> A, at or below B -> B, at or below C -> C, more -> D.
 /// Set per level in the Level Manager's Inspector.
 /// </summary>
@@ -67,19 +67,21 @@ public class GradeScale
 /// <summary>
 /// A run's counts for the Complete Screen's results, besides the timer. Saved with a checkpoint
 /// (SaveSystem) so Load goes on counting from there; a level only uses its own counts.
-/// Combat: damageTaken, missedShots. Obstacle: damageTaken, falls.
+/// Combat: damageTaken, missedShots, respawns. Obstacle: damageTaken, respawns.
+/// respawns: each death plus each Pause Screen Respawn Button (both send the Player back).
 /// </summary>
 [Serializable]
 public struct RunStats
 {
     public int damageTaken;
     public int missedShots;
-    public int falls;
+    public int respawns;
 }
 
 /// <summary>
 /// The star rating (0 to 3) from the results' grades: A = 3 points, B = 2, C = 1, D = 0.
-/// With 3 results: 9 points = 3 stars, 6 = 2 stars, 3 = 1 star (all A, all B, all C).
+/// With n results: 3n points = 3 stars, 2n = 2 stars, n = 1 star (all A, all B, all C).
+/// E.g. 3 results (Obstacle): 9 / 6 / 3 points; 4 results (Combat): 12 / 8 / 4 points.
 /// </summary>
 public static class LevelRating
 {

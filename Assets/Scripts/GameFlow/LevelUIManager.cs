@@ -7,6 +7,7 @@ using UnityEngine.UI;
 /// Control the all screen UI in a level scene (Pause Screen, Settings Screen, Fail Screen, and Complete Screen),
 /// and the level timer label in the HUD (the Level Manager sends the time with ShowTime).
 /// The Pause Screen's Settings Button swaps it for the Settings Screen; its Back Button swaps them back.
+/// The Pause Screen's Respawn Button continues the game, then raises LevelEvents.RespawnRequested.
 /// The Settings Screen hides the HUD, as its window is too big to keep clear of it.
 /// Buttons only raise LevelTransitions / LevelEvents, so this needs no ref to the Level Manager,
 /// and the same prefab works in every level scene. Keyboard (ESC / Space) is handled by the Level Manager.
@@ -24,6 +25,9 @@ public class LevelUIManager : MonoBehaviour
     private Button PauseContinueButton;
 
     [SerializeField]
+    private Button PauseRespawnButton;
+
+    [SerializeField]
     private Button PauseSaveButton;
 
     [SerializeField]
@@ -38,9 +42,6 @@ public class LevelUIManager : MonoBehaviour
 
     [SerializeField]
     private Button SettingsBackButton;
-
-    [SerializeField]
-    private Button SettingsRespawnButton;
 
     [Tooltip("Hidden while the Settings Screen shows. Optional: a level may have no HUD.")]
     [SerializeField]
@@ -108,6 +109,9 @@ public class LevelUIManager : MonoBehaviour
                 "Level UI Manager has no Pause Continue Button"
             );
 
+        if (PauseRespawnButton == null)
+            throw new System.NullReferenceException("Level UI Manager has no Pause Respawn Button");
+
         if (PauseSaveButton == null)
             throw new System.NullReferenceException("Level UI Manager has no Pause Save Button");
 
@@ -125,11 +129,6 @@ public class LevelUIManager : MonoBehaviour
 
         if (SettingsBackButton == null)
             throw new System.NullReferenceException("Level UI Manager has no Settings Back Button");
-
-        if (SettingsRespawnButton == null)
-            throw new System.NullReferenceException(
-                "Level UI Manager has no Settings Respawn Button"
-            );
 
         // Fail Screen UI elements checks
         if (FailPanel == null)
@@ -172,13 +171,13 @@ public class LevelUIManager : MonoBehaviour
     {
         // Pause Screen
         PauseContinueButton.onClick.AddListener(LevelTransitions.RaiseContinueRequested);
+        PauseRespawnButton.onClick.AddListener(Respawn);
         PauseSaveButton.onClick.AddListener(LevelEvents.RaiseSaveRequested);
         PauseSettingsButton.onClick.AddListener(ShowSettings);
         PauseMenuButton.onClick.AddListener(LevelTransitions.RaiseExitRequested);
 
         // Settings Screen (still in the Level Manager's Pause state, so ESC continues the game from here too)
         SettingsBackButton.onClick.AddListener(ShowPause);
-        SettingsRespawnButton.onClick.AddListener(QuickRespawn);
 
         // Fail Screen
         FailRetryButton.onClick.AddListener(LevelTransitions.RaiseRetryRequested);
@@ -193,11 +192,11 @@ public class LevelUIManager : MonoBehaviour
 
     private void ShowSettings() => ShowOnly(SettingsPanel);
 
-    // Back to playing first, as the Player can only die there. Then it dies at once and respawns like any death.
-    private void QuickRespawn()
+    // Back to playing first (the Level Manager only respawns in Play), then respawn.
+    private void Respawn()
     {
         LevelTransitions.RaiseContinueRequested();
-        LevelEvents.RaiseQuickRespawnRequested();
+        LevelEvents.RaiseRespawnRequested();
     }
 
     public float FailFadeDuration => failFadeDuration;

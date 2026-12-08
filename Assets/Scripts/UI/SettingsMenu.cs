@@ -14,7 +14,6 @@ namespace UISystem
     ///   Keys               -> click one, then press the new key or mouse button. Escape can't be a key: it still
     ///                         goes back, which stops the waiting. Reset Keys gives back the original keys.
     /// Opened from the Main Menu (MenuUIManager) and the Pause Screen (LevelUIManager); they own its Back Button.
-    /// LevelUIManager also owns its Quick Respawn Button, hidden in the Main Menu where there is no Player.
     /// Both only show it while the Player's actions are off, as rebinding needs.
     /// This will be putted on the Settings panel.
     /// </summary>

@@ -8,7 +8,7 @@ using UnityEngine;
 /// A level's progress is its checkpoint number, as Level Managers use it in StartLevel(checkpoint, time):
 /// Obstacle level: index in its Checkpoints list; Combat level: the Wave (0-based). -1 = nothing saved.
 /// With it, the level timer (seconds played) at the moment of saving; Load continues the timer from there.
-/// And the results' counts so far (RunStats: Combat damage taken and missed shots, Obstacle damage taken and falls),
+/// And the results' counts so far (RunStats: Combat damage taken, missed shots and respawns, Obstacle damage taken and respawns),
 /// so a loaded run is graded on the whole run.
 /// The Obstacle level also saves which Crystals are collected, which Breakable Walls are broken and where the boxes are
 /// (its time of day is the level timer, so the timer restores it too).
@@ -46,7 +46,7 @@ public static class SaveSystem
         // the results' counts when saved (missing in older files: all 0)
         public RunStats combatStats;
 
-        public RunStats obstacleStats; // damageTaken, falls
+        public RunStats obstacleStats; // damageTaken, respawns
 
         // Obstacle level: indices in ObstacleLevelManager's Crystals / Breakable Walls lists,
         // and the position of each box in its Boxes list

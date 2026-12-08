@@ -21,8 +21,10 @@ public static class LevelEvents
     // Raised by the Save Button (Pause / Fail Screen). The Level Manager saves (overwrites) if it allows saving now.
     public static event Action SaveRequested;
 
-    // Raised by the Settings Screen's Quick Respawn Button, after it continued the game. The Player dies at once.
-    public static event Action QuickRespawnRequested;
+    // Raised by the Pause Screen's Respawn Button, after it continued the game (so the Level Manager is in Play).
+    // The Level Manager respawns the Player without a death: Obstacle at the active Checkpoint,
+    // Combat restarts the current Wave (enemies cleared, Player at the center with full HP and Fireballs).
+    public static event Action RespawnRequested;
 
     // ---------- Raise ----------
     public static void RaiseCollected(Collectible collectible) => Collected?.Invoke(collectible);
@@ -34,7 +36,7 @@ public static class LevelEvents
 
     public static void RaiseSaveRequested() => SaveRequested?.Invoke();
 
-    public static void RaiseQuickRespawnRequested() => QuickRespawnRequested?.Invoke();
+    public static void RaiseRespawnRequested() => RespawnRequested?.Invoke();
 
     // clear old subscribers at startup
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -44,6 +46,6 @@ public static class LevelEvents
         CheckpointActivated = null;
         Exited = null;
         SaveRequested = null;
-        QuickRespawnRequested = null;
+        RespawnRequested = null;
     }
 }

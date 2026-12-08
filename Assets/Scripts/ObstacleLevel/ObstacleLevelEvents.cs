@@ -13,9 +13,6 @@ namespace ObstacleLevel
         // Raised by the level manager when the Crystal count changes: (collected, total).
         public static event Action<int, int> CrystalCountChanged;
 
-        // Raised by a DeathZone when the (living) Player falls into it, right before it kills the Player.
-        public static event Action PlayerFell;
-
         // Raised by the DayNightCycle when night or day starts (IsNightSky): true = night, false = day.
         public static event Action<bool> NightChanged;
 
@@ -24,8 +21,6 @@ namespace ObstacleLevel
         {
             CrystalCountChanged?.Invoke(collected, total);
         }
-
-        public static void RaisePlayerFell() => PlayerFell?.Invoke();
 
         public static void RaiseNightChanged(bool night)
         {
@@ -37,7 +32,6 @@ namespace ObstacleLevel
         private static void ResetStatics()
         {
             CrystalCountChanged = null;
-            PlayerFell = null;
             NightChanged = null;
         }
     }

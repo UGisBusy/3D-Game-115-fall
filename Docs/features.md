@@ -49,7 +49,7 @@ NOTIFY CHANGE:
     
   - Pause Menu
     - Resume Button to resume game and close Pause Menu
-    - Respawn Button to respawn Player at checkpoint
+    - Respawn Button (under Resume) to respawn Player at checkpoint without dying; in the Combat level it restarts the current Wave (full HP and Fireballs)
     - Exit To Main Menu Button to enter Main Menu
     - Save And Exit To Main Menu Button to save and enter Main Menu
     - Exit Game Button to close Game

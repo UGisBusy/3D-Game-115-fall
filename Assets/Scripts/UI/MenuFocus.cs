@@ -71,6 +71,8 @@ namespace UISystem
         private const float BracketMaxTexel = 4f;
         private const float BracketMinTexel = 2f;
         private const float BracketBreatheSpeed = 5f; // out by up to one texel and back
+        private const float SmallTargetWidth = 100f; // narrower or lower than this: framed from outside
+        private const float SmallTargetHeight = 50f;
 
         private static InputActionAsset uiActions; // Submit = East, Cancel = South (+ the keyboard's)
 
@@ -427,21 +429,27 @@ namespace UISystem
             var target = (RectTransform)selected.transform;
             if (editingSlider && controlledSlider != null && controlledSlider.handleRect != null)
                 target = controlledSlider.handleRect; // adjusting: around the handle
-            // the buttons' own pixel size; half on small things (sliders, the slider handle)
-            float texel = target.rect.height >= 50f ? BracketMaxTexel : BracketMinTexel;
+            // Buttons: the pieces lie on the button's own corners, at its pixel size.
+            // Small things (sliders, the slider handle, icons): half size and just outside the corners,
+            // framing it, so they never cover it.
+            Rect r = target.rect;
+            bool small = r.width < SmallTargetWidth || r.height < SmallTargetHeight;
+            float texel = small ? BracketMinTexel : BracketMaxTexel;
             float gap = texel * (0.5f - 0.5f * Mathf.Cos(Time.unscaledTime * BracketBreatheSpeed));
+            float outside = small ? BracketArm * texel + texel : 0f; // arm thickness + 1 texel clear
+            float shadowRows = BracketShadow * texel; // the close piece's empty rows under its face
 
             Place(
                 openBracket,
                 target,
                 new Vector2(BracketWidth, BracketHeight) * texel,
-                new Vector2(-gap, gap)
+                new Vector2(-gap - outside, gap + outside)
             );
             Place(
                 closeBracket,
                 target,
                 new Vector2(BracketWidth, BracketHeight + BracketShadow) * texel,
-                new Vector2(gap, -gap)
+                new Vector2(gap + outside, -gap - (small ? outside + shadowRows : 0f))
             );
         }
 

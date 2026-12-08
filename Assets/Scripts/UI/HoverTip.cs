@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -12,6 +13,7 @@ namespace UISystem
     /// The bubble is pixel art in the UI's style (one texel = 4 canvas units, like the buttons), drawn here at the
     /// first show: Fill Color body (a lighter orange than the buttons), a plain Edge Color outline with rounded
     /// corners, a soft shadow under it and under the tail; Message in the button label's font.
+    /// With a Title: the title centered on top, a brown underline across the bubble, then the message.
     /// </summary>
     [RequireComponent(typeof(RectTransform))]
     public class HoverTip
@@ -21,6 +23,12 @@ namespace UISystem
             ISelectHandler,
             IDeselectHandler
     {
+        [Tooltip(
+            "Optional heading, centered above the message with an underline (e.g. \"Obstacle Level:\")."
+        )]
+        [SerializeField]
+        private string title;
+
         [SerializeField]
         [TextArea(2, 5)]
         private string message;
@@ -31,8 +39,28 @@ namespace UISystem
         [SerializeField]
         private float width = 460f;
 
+        [Tooltip(
+            "The bubble's font (a .ttf / .otf, made into a dynamic TextMeshPro font at runtime). "
+                + "Empty: the button label's font."
+        )]
+        [SerializeField]
+        private Font fontFile;
+
         [SerializeField]
         private float fontSize = 30f;
+
+        [SerializeField]
+        private float titleFontSize = 36f;
+
+        [Tooltip(
+            "On: 左右對齊, every line but the last reaches both edges. Off: lines start on the left."
+        )]
+        [SerializeField]
+        private bool justify = true;
+
+        [Tooltip("Extra space between the message's lines (TextMeshPro Line Spacing).")]
+        [SerializeField]
+        private float lineSpacing;
 
         [SerializeField]
         private Color textColor = new(0.29f, 0.13f, 0.03f, 1f);
@@ -50,6 +78,8 @@ namespace UISystem
         private const float Texel = 4f; // canvas units per pixel, as the buttons
         private const float PaddingX = 20f; // text to the box's sides
         private const float PaddingY = 14f; // text to the box's top and to the shadow
+        private const float TitleGap = 6f; // title to underline, underline to message
+        private const float UnderlineOverhang = 10f; // the underline reaches past the text on both sides
         private const int ShadowRows = 2; // under the body and the tail
         private static readonly Color ShadowColor = new(0.23f, 0.1f, 0.02f, 0.43f); // as UI_Button's
 
@@ -171,36 +201,101 @@ namespace UISystem
             tailImage.sprite = MakeTailSprite();
             tailImage.raycastTarget = false;
 
-            var textGo = new GameObject("Message", typeof(RectTransform), typeof(TextMeshProUGUI));
-            textGo.transform.SetParent(box, false);
-            var text = textGo.GetComponent<TextMeshProUGUI>();
-            TMP_Text label = GetComponentInChildren<TMP_Text>(true);
-            if (label != null)
-                text.font = label.font; // its default material: the label's may be styled for the button
-            text.text = message;
-            text.fontSize = fontSize;
-            text.color = textColor;
-            text.textWrappingMode = TextWrappingModes.Normal;
-            // 左右對齊: every line but the last stretches its spaces to reach both edges
-            text.alignment = TextAlignmentOptions.TopJustified;
-            text.raycastTarget = false;
+            TMP_FontAsset font = BubbleFont();
+
+            TextMeshProUGUI body = MakeText(
+                "Message",
+                message,
+                font,
+                fontSize,
+                justify ? TextAlignmentOptions.TopJustified : TextAlignmentOptions.TopLeft
+            );
+            body.lineSpacing = lineSpacing;
+            TextMeshProUGUI head = null;
+            if (!string.IsNullOrEmpty(title))
+                head = MakeText("Title", title, font, titleFontSize, TextAlignmentOptions.Top);
 
             // Sized by hand from the measured text (a layout group measured it before its width was set,
             // leaving it wrapped too narrow in a too tall box): wrapped at Width, then the box shrinks
             // to the longest line, so the words fill it.
             float textWidth = width - 2f * PaddingX;
-            Vector2 measured = text.GetPreferredValues(message, textWidth, 0f);
+            Vector2 bodySize = body.GetPreferredValues(message, textWidth, 0f);
+            Vector2 headSize =
+                head != null ? head.GetPreferredValues(title, textWidth, 0f) : Vector2.zero;
+            float inner = Mathf.Ceil(Mathf.Max(bodySize.x, headSize.x));
+
+            // top to bottom: title, its underline, the message
+            float y = PaddingY;
+            if (head != null)
+            {
+                Place(head.rectTransform, y, Mathf.Ceil(headSize.y), PaddingX);
+                y += Mathf.Ceil(headSize.y) + TitleGap;
+                var line = new GameObject("Underline", typeof(RectTransform), typeof(Image));
+                line.transform.SetParent(box, false);
+                var lineImage = line.GetComponent<Image>();
+                lineImage.color = edgeColor;
+                lineImage.raycastTarget = false;
+                Place((RectTransform)line.transform, y, Texel, PaddingX - UnderlineOverhang);
+                y += Texel + TitleGap + 2f;
+            }
+            Place(body.rectTransform, y, Mathf.Ceil(bodySize.y), PaddingX);
+            y += Mathf.Ceil(bodySize.y);
+
             float bottom = PaddingY + ShadowRows * Texel; // the shadow rows are part of the box
-            box.sizeDelta = new Vector2(
-                Mathf.Ceil(measured.x) + 2f * PaddingX,
-                Mathf.Ceil(measured.y) + PaddingY + bottom
-            );
-            var textRect = text.rectTransform;
-            textRect.anchorMin = Vector2.zero;
-            textRect.anchorMax = Vector2.one;
-            textRect.offsetMin = new Vector2(PaddingX, bottom);
-            textRect.offsetMax = new Vector2(-PaddingX, -PaddingY);
+            box.sizeDelta = new Vector2(inner + 2f * PaddingX, y + bottom);
             return true;
+        }
+
+        // One dynamic TextMeshPro font per Font File, shared by every bubble (its atlas fills as letters are used).
+        private static readonly Dictionary<Font, TMP_FontAsset> fontAssets = new();
+
+        private TMP_FontAsset BubbleFont()
+        {
+            if (fontFile != null)
+            {
+                if (!fontAssets.TryGetValue(fontFile, out TMP_FontAsset asset) || asset == null)
+                {
+                    asset = TMP_FontAsset.CreateFontAsset(fontFile);
+                    fontAssets[fontFile] = asset;
+                }
+                if (asset != null)
+                    return asset;
+            }
+
+            TMP_Text label = GetComponentInChildren<TMP_Text>(true);
+            return label != null ? label.font : null; // its default material, not the label's style
+        }
+
+        private TextMeshProUGUI MakeText(
+            string objectName,
+            string content,
+            TMP_FontAsset font,
+            float size,
+            TextAlignmentOptions alignment
+        )
+        {
+            var go = new GameObject(objectName, typeof(RectTransform), typeof(TextMeshProUGUI));
+            go.transform.SetParent(box, false);
+            var text = go.GetComponent<TextMeshProUGUI>();
+            if (font != null)
+                text.font = font;
+            text.text = content;
+            text.fontSize = size;
+            text.color = textColor;
+            text.textWrappingMode = TextWrappingModes.Normal;
+            text.alignment = alignment;
+            text.raycastTarget = false;
+            return text;
+        }
+
+        // Stretched across the box (inset from both sides), top at `top` below the box's top edge.
+        private static void Place(RectTransform rect, float top, float height, float inset)
+        {
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.offsetMin = new Vector2(inset, -top - height);
+            rect.offsetMax = new Vector2(-inset, -top);
         }
 
         // ---------------- Pixel art ----------------

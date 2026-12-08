@@ -8378,6 +8378,7 @@ MonoBehaviour:
   message: Character mode dashes straight ahead of the character, so you can't dash
     upward or downward. Recommended only for the Combat level.
   width: 460
+  fontFile: {fileID: 12800000, guid: cbf928a413f64d0894156f4b3039ade2, type: 3}
   fontSize: 30
   textColor: {r: 0.29, g: 0.13, b: 0.03, a: 1}
   fillColor: {r: 1, g: 0.82, b: 0.52, a: 1}

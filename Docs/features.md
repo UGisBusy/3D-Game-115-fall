@@ -66,7 +66,7 @@ NOTIFY CHANGE:
       - each difficulty has its own saves in a profile (Normal = the profile's own fields, Easy = its `easy` section); Start From Checkpoint follows the current difficulty
       - the Complete Screen's grades are the same in both
       - HUD: 5 hearts and 8 Fireball slots exist; only as many as the Player's max show, the rest hide (layouts close up)
-      - Save Load cards show each record as Easy over Normal (Easy raised in green, Normal lowered in red): Obstacle: flag = Checkpoint, crystal = Crystals collected; Combat: sword = Waves cleared (icons in the TMP Sprite Asset ProfileIcons)
+      - Save Load cards show each record as Easy over Normal (Easy raised in green, Normal lowered in red): Obstacle: 🚩 = Checkpoint, 💎 = Crystals collected; Combat: 🗡️ = Waves cleared (rendered from the Segoe UI Emoji font into `ProfileIcons.png`, the flag pole recolored dark brown; also on the Load buttons) (icons in the TMP Sprite Asset ProfileIcons)
     
   - Pause Menu
     - Resume Button to resume game and close Pause Menu

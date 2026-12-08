@@ -80,6 +80,9 @@ namespace ObstacleLevel
         // Where it started and where it respawns.
         protected Vector3 StartPosition => startPosition;
 
+        // The box's collider bounds in the world.
+        protected Bounds Bounds => boxCollider.bounds;
+
         // Load: stands the box on the middle of a Pressure Plate's pad, on the floor under it.
         public void PlaceOn(PressurePlate plate)
         {
@@ -198,7 +201,8 @@ namespace ObstacleLevel
             // A box only ever falls. Physics can throw a squeezed box upward, so upward speed is removed.
             Vector3 velocity = rb.linearVelocity;
 
-            if (velocity.y > 0f && !rb.isKinematic) // a sliding Boulder is kinematic, its velocity can't be set
+            // a sliding Boulder is kinematic, its velocity can't be set; a carried box rises with its platform
+            if (velocity.y > 0f && !rb.isKinematic && !IsCarried)
             {
                 velocity.y = 0f;
                 rb.linearVelocity = velocity;
@@ -257,11 +261,33 @@ namespace ObstacleLevel
         }
 
         // Stops the box sideways and locks it in place. The falling speed is left to gravity.
+        // Not while a Moving Platform carries it this physics step: that would stop the carry.
         protected void Lock()
         {
+            if (IsCarried)
+            {
+                return;
+            }
+
             rb.linearVelocity = new Vector3(0f, rb.linearVelocity.y, 0f);
             rb.constraints = Locked;
         }
+
+        // Moving Platform: the box rides with the platform's velocity this physics step. Velocity, not a teleport,
+        // so the box is smoothed (interpolated) like the platform and rides smoothly; its X and Z are unlocked for
+        // it. Works whether the platform's FixedUpdate runs before or after the box's: Lock and the upward speed
+        // limit leave a carried box alone.
+        public void Carry(Vector3 velocity)
+        {
+            carriedAt = Time.fixedTime;
+            rb.constraints = Free;
+            rb.linearVelocity = velocity;
+        }
+
+        // Carried by a Moving Platform in this physics step.
+        private bool IsCarried => carriedAt == Time.fixedTime;
+
+        private float carriedAt = -1f;
 
         // How far the box can move in direction, up to maxDistance, before it touches something solid.
         // These don't count: the box itself, the Player
@@ -351,7 +377,7 @@ namespace ObstacleLevel
         // Teleports the box. The Rigidbody too, not only the Transform: with interpolation (and transforms not
         // synced to physics automatically), a Transform moved outside a physics step, e.g. by a respawn,
         // is put back where the Rigidbody is on the next frame.
-        private void MoveTo(Vector3 position)
+        protected void MoveTo(Vector3 position)
         {
             rb.position = position;
             transform.position = position;

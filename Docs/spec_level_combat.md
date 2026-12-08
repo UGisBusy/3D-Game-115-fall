@@ -45,6 +45,7 @@ Level timer (the HUD's **Timer** label, top middle, set as `LevelUIManager`'s **
 
 
 ## Enemy
+- Any enemy that falls below the floor (y < -5, **Fall Death Y** on `Enemy`) dies, so a Wave can't get stuck
 - Light
   - Move Faster
 - Heavy
@@ -86,6 +87,8 @@ Level timer (the HUD's **Timer** label, top middle, set as `LevelUIManager`'s **
 
 ## Fireball Ability
 - Hold Left Click 1 second to charge, with a magic circle on the ground
+  - Only on the ground: in the air the charge drains like when not holding (the circle stays on the floor below)
+  - Getting hit empties the whole charge at once
   - While charging: move slow, can't jump, keep facing the walking direction
 - Shoot fireball when release at full charge; the charge drains while not charging
   - The fireball flies where the camera looks. The Player turns to that direction, holds it for 0.4 s, then turns back to the walking direction

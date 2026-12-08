@@ -232,6 +232,8 @@ namespace PlayerSystem
             Hp = Mathf.Max(0, Hp - hit.Damage);
             PlayerEvents.RaiseHpChanged(Hp, maxHp);
             PlayerEvents.RaiseHurt(hit);
+            if (Bow != null)
+                Bow.CancelCharge(); // any hit resets the charge bar
 
             if (Hp == 0)
             {

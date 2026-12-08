@@ -6,7 +6,8 @@ namespace PlayerSystem
     /// Facade of the Player. Owns HP, invincibility, spawn/reset, the state machine, and wires the pieces together.
     /// Other systems talk to the Player only through this class (TakeHit, Heal, Kill, Spawn); gameplay events go through the static PlayerEvents.
     /// Difficulty: in Easy (GameDifficulty, chosen on Level Select) Awake swaps in the Easy Mode stats:
-    /// max HP here, move speed and jump (PlayerMotor), dash cooldown (DashAbility), Fireballs (BowAbility).
+    /// max HP here, move speed and jump (PlayerMotor), dash cooldown (DashAbility), Fireballs (BowAbility),
+    /// and what Heart and Fireball Charge pickups give (all HP / all Fireballs by default).
     /// </summary>
     [RequireComponent(typeof(Rigidbody), typeof(PlayerMotor), typeof(PlayerInputReader))]
     [RequireComponent(typeof(DashAbility))]
@@ -53,7 +54,21 @@ namespace PlayerSystem
             )]
             [Min(1)]
             public int maxFireballs = 8;
+
+            [Tooltip(
+                "HP a Heart pickup heals (5 = all of Easy's Max Hp). Normal: the Heart's own Amount."
+            )]
+            [Min(1)]
+            public int heartHeal = 5;
+
+            [Tooltip(
+                "Fireballs a Fireball Charge pickup gives (8 = all of Easy's Max Fireballs). Normal: the pickup's own Amount."
+            )]
+            [Min(1)]
+            public int fireballPickup = 8;
         }
+
+        private int heartHealOverride; // > 0 in Easy: replaces a Heart's own Amount
 
         [Header("Debug")]
         // "Spawn at the current position on Start. Turn off when a LevelManager spawns the Player."
@@ -108,8 +123,12 @@ namespace PlayerSystem
             Motor.SetMoveSpeed(easyStats.moveSpeed);
             Motor.SetJumpVelocity(easyStats.jumpVelocity);
             Dash.SetCooldown(easyStats.dashCooldown);
+            heartHealOverride = easyStats.heartHeal;
             if (Bow != null)
+            {
                 Bow.SetMaxArrows(easyStats.maxFireballs);
+                Bow.SetPickupAmount(easyStats.fireballPickup);
+            }
         }
 
         private void OnEnable()
@@ -127,7 +146,7 @@ namespace PlayerSystem
         private void OnCollected(Collectible collectible)
         {
             if (collectible.Type == CollectibleType.Heart)
-                Heal(collectible.Amount);
+                Heal(heartHealOverride > 0 ? heartHealOverride : collectible.Amount);
         }
 
         private void Start()

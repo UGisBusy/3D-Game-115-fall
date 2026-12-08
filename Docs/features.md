@@ -41,7 +41,7 @@ NOTIFY CHANGE:
     - Start From Checkpoint Button to start corresponding level at checkpoint
       - its label shows the save it loads: Obstacle "Load [flag] checkpoint", Combat "Load [sword] Wave to fight" (1-based); nothing saved: [icon] 0, greyed out
     - Mode Button (bottom middle) toggles the difficulty: Normal / Easy (`GameDifficulty`, remembered in PlayerPrefs)
-      - Easy only changes Player stats (Player's Easy Mode, defaults): move speed 5.5 (4.5), jump velocity 8.5 (7.5), dash cooldown 1 s (2 s), max HP 5 (3), Fireballs 8 (5)
+      - Easy only changes Player stats (Player's Easy Mode, defaults): move speed 5.5 (4.5), jump velocity 8.5 (7.5), dash cooldown 1 s (2 s), max HP 5 (3), Fireballs 8 (5); a Heart pickup heals 5 (its Amount) and a Fireball Charge gives 8 (its Amount), so both refill fully
       - each difficulty has its own saves in a profile (Normal = the profile's own fields, Easy = its `easy` section); Start From Checkpoint follows the current difficulty
       - the Complete Screen's grades are the same in both
       - HUD: 5 hearts and 8 Fireball slots exist; only as many as the Player's max show, the rest hide (layouts close up)

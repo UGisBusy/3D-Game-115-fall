@@ -94,7 +94,7 @@ namespace PlayerSystem
         private void OnCollected(Collectible collectible)
         {
             if (collectible.Type == CollectibleType.Arrow)
-                AddArrows(collectible.Amount);
+                AddArrows(pickupAmount > 0 ? pickupAmount : collectible.Amount);
         }
 
         // Inspector readout only.
@@ -209,6 +209,11 @@ namespace PlayerSystem
             maxArrows = Mathf.Max(1, max);
             startArrows = maxArrows;
         }
+
+        // Difficulty (Player.UseEasyStats): Fireballs a Fireball Charge pickup gives, instead of its own Amount.
+        public void SetPickupAmount(int amount) => pickupAmount = Mathf.Max(1, amount);
+
+        private int pickupAmount; // > 0: replaces the pickup's own Amount
 
         public void AddArrows(int amount)
         {

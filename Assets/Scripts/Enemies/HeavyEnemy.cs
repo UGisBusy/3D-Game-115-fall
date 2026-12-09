@@ -156,7 +156,8 @@ public class HeavyEnemy : ChaseEnemy
 
     private void Slam()
     {
-        // TODO: slam VFX / sound / camera shake (Art)
+        // TODO: slam VFX / camera shake (Art)
+        CombatEvents.RaiseHeavySlammed(transform.position);
         int enemyMask = 1 << gameObject.layer;
 
         // Flat disk on the ground: a thin box, then keep only what is within slamRadius of the center.

@@ -1,13 +1,32 @@
 # Combat Level Spec
 
+Scene: `Assets/Scenes/CombatLevel.unity`
+
+## Goal
+Survive all 6 enemy Waves in the arena. When the last Wave is cleared, the **Star** appears in the center. Touching the Star completes the level.
+
 ## Level Manager (level logic)
-- Read enemy wave scriptable object, call `EnemySpawn` to spawn enemies
-- [TODO] Spawn star when all level clear
-- [TODO] Retry / player died features
-- [TODO] Checkpoint features
-- Pause and continue level
-- [TODO] Exit and dave level
-- [TODO] Start from savefile features
+`CombatLevelManager`, a state machine, same states as the Obstacle level:
+- Start: spawns the Player at the center, then Play.
+- Play: runs the Waves. ESC pauses, the Player dying goes to Dying, the Star goes to Completing.
+- Dying: the Fail screen's background darkens while the death effect plays (**Fail Fade Duration** on `LevelUIManager`), then Fail. The dead Player stops where it died (no falling). Space skips it.
+- Completing: the same for the Complete screen while the Star effect plays (**Complete Fade Duration**), then Complete. The Player stops where it touched the Star. Space skips it.
+- Pause / Fail / Complete: the shared `LevelUIManager` screens.
+- Exit: back to the Main Menu.
+
+Waves:
+- Read from the Waves File. `EnemySpawner` places the enemies.
+- The first starts 3 s after the level starts, each next one 5 s after the current one is cleared.
+- After the last Wave is cleared, the Star spawns at the center.
+
+Retry (Fail screen):
+- All enemies and waiting groups are removed, the Player respawns at the center, and every Collectible Spot clears.
+- The Wave the Player died in starts again after 3 s. Waves already cleared stay cleared.
+
+Checkpoint = Wave number:
+- Start from Checkpoint starts at that Wave (`StartLevel(wave)`). Played directly in the editor: **Test Checkpoint**.
+- Save button (Pause / Fail screen): saves the Wave in progress into the selected profile (`SaveSystem`, 3 profiles chosen in the Main Menu's Load page).
+- Level Select's Load starts at the saved Wave; it is greyed out when the selected profile has no Combat save.
 
 
 ## Enemy
@@ -16,14 +35,14 @@
 - Heavy
   - Move Slower
   - High Hp, speed up when damaged
-  - Slam when player get closed
+  - Slam when player get closed (a white dust cloud spreads over the slam area)
 - Charge
   - Charge forward long distance
   - Strong knock back while charging
 - Jump
   - Jump and land on predicted location
 - Shield
-  - Has a shield blocking arrows
+  - Has a shield blocking fireballs
   - Break the shield by dash into it, bounces player backward
   - Stunned for a while after the shield breaks, then runs faster
 
@@ -32,45 +51,61 @@
 - 6 waves
 - Introduce all types in early waves (1~3)
 - More and combination of multiples enemy at later waves (4~6)
-- [TODO] Restart the wave which player died to
+- Restart the wave which player died to
 
 
 ## Enemy Spawns
-- 4 Enemy Spawns: N,S,E,W
-- [TODO] Telegraph when about to spawn enemies
+- 4 spawn areas.
+- Spawn warning: 1.5 s before a group appears.
+- A group's Random area is picked when it is queued, so the warning is in the right place.
 
 
 ## Collectible Spots
-- 4 spots (NE, NW, SE, SW) that spawn a collectibles helping player
-- They can hold one collectible at a time, and regenerate another when empty
-- Collectible spawns:
-  - Fireball Charge: refill 2 charge of fireball
-  - [TODO] Heart
-- [TODO] Clear after player respawn
+- 4 spots that spawn a collectible helping the player
+- They hold one collectible at a time, and spawn another 10 s after it is taken
+- Collectible spawns (picked by weight):
+  - Fireball Charge (weight 3, 75%): refill 2 charges of fireball
+  - Heart (weight 1, 25%): HP + 1
+- Cleared after player respawn
 
 
 ## Fireball Ability
-- Hold 1 second to charge with a magic circle telegraph
-- Shoot fireball when release at full charge, decrease while not charging
-- Limited 5 charges
-- [TODO] Start and respawn set charges to 5
+- Hold Left Click 1 second to charge, with a magic circle on the ground
+  - While charging: move slow, can't jump, keep facing the walking direction
+- Shoot fireball when release at full charge; the charge drains while not charging
+  - The fireball flies where the camera looks. The Player turns to that direction, holds it for 0.4 s, then turns back to the walking direction
+  - The old behaviour (face the camera the whole charge) is the **Face Aim While Charging** option on `BowAbility`
+- Limited 5 charges, start and respawn set charges to 5
 - [TODO?] Rename in code (they still call bow and arrow)
+
+
+
+## Effects and Sounds
+`LevelEffects` (shared with the Obstacle level: Player hurt / dies / spawns / dashes, Heart and Fireball Charge pickups) and `CombatEffects` (listens to `CombatEvents`). Each has a **Master Volume**. Sounds marked "at position" get quieter far from the camera.
+
+| When                                                                  | Sound                                                        |
+| --------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Enemies appear                                                        | spawn sound                                                  |
+| Enemy dies (at position)                                              | heavy punch                                                  |
+| Heavy slam / Charge rush / Jump take-off / Jump landing (at position) | ground boom / rushing wind / hop / thud                      |
+| Shield blocks a fireball / breaks (at position)                       | metal hit / wall break                                       |
+| Charging                                                              | low hum that rises with the charge; a short "ting" when full |
+| Fireball fired / hits anything (at position)                          | fire launch / soft poof                                      |
+| Heart / Fireball Charge picked up                                     | two-note chime / rising "fwip" (orange sparkle)              |
+| A Wave cleared (`WaveAnnouncer`)                                      | bell ding                                                    |
+| Last Wave cleared                                                     | the Obstacle level's "Star appeared" effect                  |
+
+The combat sounds were generated for this level (`Assets/Audio/CombatLevel`); the rest are the Obstacle level's and the Kenney packs'.
+
+Wave announcements (`WaveAnnouncer`): a big text pops up in the upper middle of the screen and fades out:
+- a Wave starts (with the spawn warning): "Wave X Start!" (no sound);
+- a Wave is cleared: "Wave Clear!" with the ding; after the last Wave: "All Waves Clear!".
 
 
 ## TODO - Combat Level
 - UI:
-  - HUD:
+  - HUD (not in the scene yet):
     - Minimap
     - Hp
     - Fireball charge
     - Timer?
-  - Screen:
-    - Pause screen (Global)
-    - Complete screen?
-- Visual:
-  - Ground, pillars, walls
-- Visual Effect:
-  - Enemy hurt?
-  - Enemy defeat?
-  - Better enemy attack telegraph?
-- Sound Effect

@@ -98,6 +98,7 @@ public class Arrow : MonoBehaviour
             transform.position += direction * hit.distance;
 
             HandleHit(hit);
+            CombatEvents.RaiseProjectileImpact(point);
             SpawnImpact(point, normal);
             Break();
             return;
@@ -159,7 +160,6 @@ public class Arrow : MonoBehaviour
 
     private void SpawnImpact(Vector3 point, Vector3 normal)
     {
-        // TODO: impact sound (Art)
         if (impactPrefab != null)
             Instantiate(impactPrefab, point + normal * 0.05f, Quaternion.LookRotation(normal));
     }

@@ -8,8 +8,10 @@ using UnityEngine.InputSystem;
 /// States (all event-driven through Links):
 ///   Start    --StartFinished-->     Play      init level, spawn Player at center
 ///   Play     --PauseRequested-->    Pause     ESC
-///   Play     --Failed-->            Fail      Player died
-///   Play     --Completed-->         Complete  Star collected
+///   Play     --Failed-->            Dying     Player died: the screen darkens while the death effect plays
+///   Play     --Completed-->         Completing Star collected: the screen darkens while the Star effect plays
+///   Dying    --DeathFinished-->     Fail      fade done, or Space skips it
+///   Completing --CompletingFinished--> Complete fade done, or Space skips it
 ///   Pause    --ContinueRequested--> Play      ESC or Continue Button
 ///   Pause    --ExitRequested-->     Exit      Back To Menu Button
 ///   Fail     --RetryRequested-->    Play      Space or Retry Button
@@ -78,6 +80,8 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
     private TickState startState,
         playState,
         pauseState,
+        dyingState,
+        completingState,
         failState,
         completeState,
         exitState;
@@ -88,6 +92,10 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
     private bool waveActive;
     private bool allWavesCleared;
     private float waveTimer;
+
+    // ---- Dying / Completing screen fade ----
+    private float fadeTime;
+    private int fadeStartFrame;
 
     private void Awake()
     {
@@ -159,6 +167,8 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
         );
         playState = new TickState("Play", OnPlayEnter, OnPlayExit, PlayTick);
         pauseState = new TickState("Pause", OnPauseEnter, OnPauseExit, PauseTick);
+        dyingState = new TickState("Dying", OnDyingEnter, tick: DyingTick);
+        completingState = new TickState("Completing", OnCompletingEnter, tick: CompletingTick);
         failState = new TickState("Fail", OnFailEnter, OnFailExit, FailTick);
         completeState = new TickState("Complete", OnCompleteEnter, OnCompleteExit, CompleteTick);
         exitState = new TickState("Exit", OnExitEnter);
@@ -166,11 +176,16 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
         startState.AddLink(new Link(playState, LevelTransitions.StartFinishedWrapper));
 
         playState.AddLink(new Link(pauseState, LevelTransitions.PauseRequestedWrapper));
-        playState.AddLink(new Link(failState, LevelTransitions.FailedWrapper));
-        playState.AddLink(new Link(completeState, LevelTransitions.CompletedWrapper));
+        playState.AddLink(new Link(dyingState, LevelTransitions.FailedWrapper));
+        playState.AddLink(new Link(completingState, LevelTransitions.CompletedWrapper));
 
         pauseState.AddLink(new Link(playState, LevelTransitions.ContinueRequestedWrapper));
         pauseState.AddLink(new Link(exitState, LevelTransitions.ExitRequestedWrapper));
+
+        dyingState.AddLink(new Link(failState, LevelTransitions.DeathFinishedWrapper));
+        completingState.AddLink(
+            new Link(completeState, LevelTransitions.CompletingFinishedWrapper)
+        );
 
         failState.AddLink(new Link(playState, LevelTransitions.RetryRequestedWrapper));
         failState.AddLink(new Link(exitState, LevelTransitions.ExitRequestedWrapper));
@@ -219,7 +234,7 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
         debugEnemies = enemySpawner != null ? enemySpawner.AliveCount : 0;
     }
 
-    // The Fail Screen freezes the level at once; a death effect with Play While Paused keeps playing over it.
+    // Dying darkens the screen while the death effect plays, then the Fail Screen freezes the level.
     private void OnPlayerDied() => LevelTransitions.RaiseFailed();
 
     private void OnCollected(Collectible collectible)
@@ -250,6 +265,63 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
     {
         if (PausePressed())
             LevelTransitions.RaiseContinueRequested();
+    }
+
+    // ---------------- Dying ----------------
+
+    private void OnDyingEnter()
+    {
+        // The world keeps running, but the Player can't act. Input off also stops Space (jump) from
+        // reaching the dead Player.
+        SetPlayerInputEnabled(false);
+        // The dead Player stops where it died instead of falling; spawning resets the Motor, so Retry unfreezes it.
+        if (player != null)
+            player.Motor.SetFrozen(true);
+        StartScreenFade();
+        levelUI.ShowFailFade();
+    }
+
+    private void DyingTick(float dt)
+    {
+        if (TickScreenFade(dt, levelUI.FailFadeDuration))
+            LevelTransitions.RaiseDeathFinished();
+    }
+
+    // ---------------- Completing ----------------
+
+    private void OnCompletingEnter()
+    {
+        // The world keeps running while the Star effect plays; the Player can't act anymore
+        // and stops where it touched the Star.
+        SetPlayerInputEnabled(false);
+        if (player != null)
+            player.Motor.SetFrozen(true);
+        StartScreenFade();
+        levelUI.ShowCompleteFade();
+    }
+
+    private void CompletingTick(float dt)
+    {
+        if (TickScreenFade(dt, levelUI.CompleteFadeDuration))
+            LevelTransitions.RaiseCompletingFinished();
+    }
+
+    // ---------------- Screen fade (Dying / Completing) ----------------
+
+    private void StartScreenFade()
+    {
+        fadeTime = 0f;
+        fadeStartFrame = Time.frameCount;
+    }
+
+    // Darkens the screen being faded in. True when it is done, or Space skips it
+    // (not a press from the frame the fade started in).
+    private bool TickScreenFade(float dt, float duration)
+    {
+        fadeTime += dt;
+        levelUI.SetFade(duration > 0f ? fadeTime / duration : 1f);
+        bool skipped = Time.frameCount != fadeStartFrame && WasPressed(confirmAction);
+        return skipped || fadeTime >= duration;
     }
 
     // ---------------- Fail ----------------
@@ -315,8 +387,12 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
     // Save Button on Pause / Fail Screen. Checkpoint = current Wave (the failed one when in Fail).
     private void OnSaveRequested()
     {
-        // TODO: overwrite the Save File with checkpoint currentWave for the Combat level.
-        Debug.Log($"Save combat level at checkpoint {currentWave}");
+        // The Wave in progress (the one to fight again on Load); after the last Wave, the last one.
+        int checkpoint = Mathf.Clamp(currentWave, 0, Mathf.Max(TotalWaves - 1, 0));
+        SaveSystem.SaveCheckpoint(LevelId.Combat, checkpoint);
+        Debug.Log(
+            $"Saved combat level at Wave {checkpoint + 1} (profile {SaveSystem.SelectedProfile + 1})"
+        );
     }
 
     // ---------------- Exit ----------------
@@ -344,6 +420,7 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
 
             // Wave cleared.
             waveActive = false;
+            CombatEvents.RaiseWaveCleared(currentWave, TotalWaves);
             currentWave++;
             if (currentWave >= TotalWaves)
             {
@@ -355,8 +432,11 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
             return;
         }
 
+        // Start the Wave the spawner's warning time early: its groups wait that long (indicator on) before they
+        // appear, so they still appear when the timer runs out.
         waveTimer -= dt;
-        if (waveTimer <= 0f)
+        float warning = enemySpawner != null ? enemySpawner.WarningTime : 0f;
+        if (waveTimer <= warning)
             StartWave(currentWave);
     }
 
@@ -377,6 +457,7 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
 
         waveActive = true;
         Debug.Log($"Wave {index + 1}/{TotalWaves} start");
+        CombatEvents.RaiseWaveStarted(index, TotalWaves);
         if (enemySpawner != null)
             enemySpawner.SpawnWave(waveSet.Waves[index]);
     }
@@ -390,6 +471,7 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
         Transform point = starSpawnPoint != null ? starSpawnPoint : playerSpawnPoint;
         Vector3 position = point != null ? point.position : transform.position;
         Instantiate(starPrefab, position, Quaternion.identity);
+        CombatEvents.RaiseAllWavesCleared(position);
     }
 
     // ---------------- Helpers ----------------

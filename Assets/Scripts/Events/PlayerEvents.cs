@@ -18,6 +18,7 @@ namespace PlayerSystem
         public static event Action<Vector3> DashStarted; // dash direction
         public static event Action DashEnded;
         public static event Action<int> ArrowsChanged;
+        public static event Action<Vector3> ChargeReady; // Player position, the moment the Bow is fully charged
         public static event Action<Vector3, Vector3> ArrowFired; // (position, direction)
 
         // ---------- Raise ----------
@@ -37,6 +38,8 @@ namespace PlayerSystem
 
         public static void RaiseArrowsChanged(int arrows) => ArrowsChanged?.Invoke(arrows);
 
+        public static void RaiseChargeReady(Vector3 position) => ChargeReady?.Invoke(position);
+
         public static void RaiseArrowFired(Vector3 position, Vector3 direction) =>
             ArrowFired?.Invoke(position, direction);
 
@@ -52,6 +55,7 @@ namespace PlayerSystem
             DashStarted = null;
             DashEnded = null;
             ArrowsChanged = null;
+            ChargeReady = null;
             ArrowFired = null;
         }
     }

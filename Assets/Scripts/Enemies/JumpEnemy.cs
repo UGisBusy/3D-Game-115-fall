@@ -49,6 +49,7 @@ public class JumpEnemy : Enemy
                 airborne = false;
                 StopMoving();
                 SetHeldAnim(EnemyVisual.Held.None);
+                CombatEvents.RaiseEnemyLanded(transform.position);
             }
             return;
         }
@@ -71,6 +72,7 @@ public class JumpEnemy : Enemy
 
         airborne = true;
         timer = jumpInterval;
+        CombatEvents.RaiseEnemyJumped(transform.position);
         SetHeldAnim(EnemyVisual.Held.Action, AirTime()); // jump clip stretched to end on landing
     }
 

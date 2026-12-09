@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using EffectSystem;
 using LevelSystem;
 using PlayerSystem;
@@ -10,22 +11,28 @@ namespace ObstacleLevel
     /// Obstacle level flow. States (event-driven through Links):
     ///   Start    --StartFinished-->     Play      spawn the Player at the start Checkpoint
     ///   Play     --PauseRequested-->    Pause     ESC
-    ///   Play     --Failed-->            Fail      Player died
-    ///   Play     --Completed-->         Complete  Star collected
+    ///   Play     --Failed-->            Dying     Player died: the screen darkens while the death effect plays
+    ///   Play     --Completed-->         Completing Star collected: the screen darkens while the Star effect plays
+    ///   Dying    --DeathFinished-->     Fail      fade done, or Space skips it
+    ///   Completing --CompletingFinished--> Complete fade done, or Space skips it
     ///   Pause    --ContinueRequested--> Play      ESC or Continue Button
     ///   Pause    --ExitRequested-->     Exit      Back To Menu Button
     ///   Fail     --RetryRequested-->    Play      Space or Retry Button: respawn at the active Checkpoint
     ///   Fail     --ExitRequested-->     Exit      Back To Menu Button
     ///   Complete --ExitRequested-->     Exit      Space or Back To Menu Button
-    /// Pause / Fail Save Button: LevelEvents.SaveRequested (no state change).
+    /// Pause / Fail Save Button: LevelEvents.SaveRequested (no state change). Saves the active Checkpoint,
+    /// the collected Crystals, the broken Breakable Walls and where the boxes are (a box left on a Pressure Plate
+    /// keeps its Gate open) and the time of day; Load (SequenceManager.FromSave) restores them.
     /// Pause, Fail and Complete show their screen (LevelUIManager), freeze time and sound, and turn the
     /// Player's input off, which also shows the cursor (PlayerInputReader -> CursorControl).
     /// Exit raises LevelEvents.Exited: SequenceManager goes back to the Main Menu.
     /// Owns the Crystal count: the Star stays hidden until every Crystal is collected.
-    /// When it appears, the sky changes to starSky, so the Player knows from anywhere in the level.
+    /// When it appears, the sky changes to starSky, so the Player knows from anywhere in the level,
+    /// and stays that way: the day and night cycle stops.
     /// Respawning is owned by SpawnManager.
     /// Where the Player starts:
     ///  - Launched from the Menu: SequenceManager calls StartLevel(x) (ILevelManager): checkpoints[x], 0 = level start.
+    ///  - Load gives the saved Checkpoint.
     ///  - Scene played directly in the editor: testCheckpoint (empty = checkpoints[0]).
     /// </summary>
     public class ObstacleLevelManager : MonoBehaviour, ILevelManager
@@ -48,6 +55,24 @@ namespace ObstacleLevel
         [SerializeField]
         private Checkpoint[] checkpoints = new Checkpoint[0];
 
+        [Tooltip(
+            "Every Crystal in the level. The save keeps which ones are collected by their index here."
+        )]
+        [SerializeField]
+        private Collectible[] crystals = new Collectible[0];
+
+        [Tooltip(
+            "Every Breakable Wall in the level. The save keeps which ones are broken by their index here."
+        )]
+        [SerializeField]
+        private BreakableWall[] breakableWalls = new BreakableWall[0];
+
+        [Tooltip(
+            "Every Crate and Boulder in the level. The save keeps their positions in this order."
+        )]
+        [SerializeField]
+        private PushableBox[] boxes = new PushableBox[0];
+
         [Tooltip("The Star in the scene. Hidden until every Crystal is collected.")]
         [SerializeField]
         private GameObject star;
@@ -58,9 +83,15 @@ namespace ObstacleLevel
         [SerializeField]
         private Material starSky;
 
-        [Tooltip("Plays on the Star when it appears.")]
+        [Tooltip(
+            "Plays on the Star when it appears. Its fireworks loop, so they still show when the Player gets there."
+        )]
         [SerializeField]
         private Effect starAppearedEffect;
+
+        [Tooltip("The day and night cycle on the sun. It stops when the Star appears.")]
+        [SerializeField]
+        private DayNightCycle dayNightCycle;
 
         [Header("Debug")]
         [SerializeField]
@@ -72,13 +103,17 @@ namespace ObstacleLevel
         private Checkpoint spawnCheckpoint; // where this run starts
         private int activeCheckpoint; // checkpoints index of the active Checkpoint, -1 = not in the list
 
-        private int crystalTotal;
         private int crystalCollected;
+
+        private float fadeTime;
+        private int fadeStartFrame;
 
         private StateMachine stateMachine;
         private TickState startState,
             playState,
             pauseState,
+            dyingState,
+            completingState,
             failState,
             completeState,
             exitState;
@@ -100,14 +135,24 @@ namespace ObstacleLevel
                     "Obstacle Level Manager has no Checkpoints"
                 );
 
-            for (int i = 0; i < checkpoints.Length; i++)
-                if (checkpoints[i] == null)
-                    throw new System.NullReferenceException(
-                        $"Obstacle Level Manager has no Checkpoint at element {i}"
-                    );
+            CheckFilled(checkpoints, "Checkpoint");
+            CheckFilled(crystals, "Crystal");
+            CheckFilled(breakableWalls, "Breakable Wall");
+            CheckFilled(boxes, "Box");
 
             BuildStateMachine();
             SequenceManager.RegisterLevelManager(this);
+        }
+
+        // Save and Load go by the lists' indices, so every element must be set.
+        private static void CheckFilled<T>(T[] list, string name)
+            where T : Object
+        {
+            for (int i = 0; i < list.Length; i++)
+                if (list[i] == null)
+                    throw new System.NullReferenceException(
+                        $"Obstacle Level Manager has no {name} at element {i}"
+                    );
         }
 
         private void OnEnable()
@@ -157,6 +202,8 @@ namespace ObstacleLevel
             );
             playState = new TickState("Play", OnPlayEnter, OnPlayExit, PlayTick);
             pauseState = new TickState("Pause", OnPauseEnter, OnPauseExit, PauseTick);
+            dyingState = new TickState("Dying", OnDyingEnter, tick: DyingTick);
+            completingState = new TickState("Completing", OnCompletingEnter, tick: CompletingTick);
             failState = new TickState("Fail", OnFailEnter, OnFailExit, FailTick);
             completeState = new TickState(
                 "Complete",
@@ -169,11 +216,16 @@ namespace ObstacleLevel
             startState.AddLink(new Link(playState, LevelTransitions.StartFinishedWrapper));
 
             playState.AddLink(new Link(pauseState, LevelTransitions.PauseRequestedWrapper));
-            playState.AddLink(new Link(failState, LevelTransitions.FailedWrapper));
-            playState.AddLink(new Link(completeState, LevelTransitions.CompletedWrapper));
+            playState.AddLink(new Link(dyingState, LevelTransitions.FailedWrapper));
+            playState.AddLink(new Link(completingState, LevelTransitions.CompletedWrapper));
 
             pauseState.AddLink(new Link(playState, LevelTransitions.ContinueRequestedWrapper));
             pauseState.AddLink(new Link(exitState, LevelTransitions.ExitRequestedWrapper));
+
+            dyingState.AddLink(new Link(failState, LevelTransitions.DeathFinishedWrapper));
+            completingState.AddLink(
+                new Link(completeState, LevelTransitions.CompletingFinishedWrapper)
+            );
 
             failState.AddLink(new Link(playState, LevelTransitions.RetryRequestedWrapper));
             failState.AddLink(new Link(exitState, LevelTransitions.ExitRequestedWrapper));
@@ -186,7 +238,13 @@ namespace ObstacleLevel
         // ------------- StartLevel -------------
 
         // Called by SequenceManager once the scene has loaded (spec: Start State). checkpoint = checkpoints index.
-        public void StartLevel(int checkpoint) => StartAt(GetCheckpoint(checkpoint));
+        public void StartLevel(int checkpoint)
+        {
+            if (SequenceManager.FromSave)
+                LoadProgress();
+
+            StartAt(GetCheckpoint(checkpoint));
+        }
 
         private void StartAt(Checkpoint checkpoint)
         {
@@ -217,10 +275,8 @@ namespace ObstacleLevel
             spawnManager.SetActiveCheckpoint(spawnCheckpoint);
             spawnManager.SpawnPlayer();
 
-            crystalTotal = CountCrystals();
-            crystalCollected = 0;
             star.SetActive(false);
-            ObstacleLevelEvents.RaiseCrystalCountChanged(crystalCollected, crystalTotal);
+            UpdateCrystals(); // Load may have collected some already
         }
 
         // ---------------- Play ----------------
@@ -238,34 +294,22 @@ namespace ObstacleLevel
             PlayerEvents.Died -= OnPlayerDied;
         }
 
-        // The Fail Screen freezes the level at once; the death effect keeps playing over it
-        // (its Effect has Play While Paused on, in LevelEffects).
+        // Dying darkens the screen while the death effect plays, then the Fail Screen freezes the level
+        // (the death Effect has Play While Paused on, in LevelEffects, so it finishes over it when skipped).
         private void OnPlayerDied() => LevelTransitions.RaiseFailed();
-
-        // Counts the Crystals placed in the level. Runs at the start, before any is collected.
-        private static int CountCrystals()
-        {
-            int count = 0;
-
-            foreach (
-                Collectible collectible in FindObjectsByType<Collectible>(FindObjectsSortMode.None)
-            )
-            {
-                if (collectible.Type == CollectibleType.Crystal)
-                {
-                    count++;
-                }
-            }
-
-            return count;
-        }
 
         private void CollectCrystal()
         {
             crystalCollected++;
-            ObstacleLevelEvents.RaiseCrystalCountChanged(crystalCollected, crystalTotal);
+            UpdateCrystals();
+        }
 
-            if (crystalCollected == crystalTotal) // all Crystals collected
+        // Shows the count; once every Crystal is collected, the Star appears.
+        private void UpdateCrystals()
+        {
+            ObstacleLevelEvents.RaiseCrystalCountChanged(crystalCollected, crystals.Length);
+
+            if (crystalCollected == crystals.Length)
             {
                 RevealStar();
             }
@@ -275,6 +319,7 @@ namespace ObstacleLevel
         private void RevealStar()
         {
             star.SetActive(true);
+            dayNightCycle.enabled = false; // back to day lighting, under the sunset sky from now on
             RenderSettings.skybox = starSky;
             DynamicGI.UpdateEnvironment(); // the light the sky gives the level changes with it
             starAppearedEffect.Play(star.transform.position);
@@ -322,6 +367,63 @@ namespace ObstacleLevel
             {
                 LevelTransitions.RaiseContinueRequested();
             }
+        }
+
+        // ---------------- Dying ----------------
+
+        private void OnDyingEnter()
+        {
+            // The world keeps running, but the Player can't act. Input off also stops Space (jump) from
+            // reaching the dead Player, whose RespawnRequested would respawn it through the SpawnManager.
+            player.Input.SetEnabled(false);
+            // The dead Player stops where it died instead of falling (e.g. on into the Death Zone);
+            // spawning resets the Motor, so Retry unfreezes it.
+            player.Motor.SetFrozen(true);
+            StartScreenFade();
+            levelUI.ShowFailFade();
+        }
+
+        private void DyingTick(float dt)
+        {
+            if (TickScreenFade(dt, levelUI.FailFadeDuration))
+                LevelTransitions.RaiseDeathFinished();
+        }
+
+        // ---------------- Completing ----------------
+
+        private void OnCompletingEnter()
+        {
+            // The world keeps running while the Star effect plays; the Player can't act anymore
+            // and stops where it touched the Star.
+            player.Input.SetEnabled(false);
+            player.Motor.SetFrozen(true);
+            StartScreenFade();
+            levelUI.ShowCompleteFade();
+        }
+
+        private void CompletingTick(float dt)
+        {
+            if (TickScreenFade(dt, levelUI.CompleteFadeDuration))
+                LevelTransitions.RaiseCompletingFinished();
+        }
+
+        // ---------------- Screen fade (Dying / Completing) ----------------
+
+        private void StartScreenFade()
+        {
+            fadeTime = 0f;
+            fadeStartFrame = Time.frameCount;
+        }
+
+        // Darkens the screen being faded in. True when it is done, or Space skips it
+        // (not a press from the frame the fade started in).
+        private bool TickScreenFade(float dt, float duration)
+        {
+            fadeTime += dt;
+            levelUI.SetFade(duration > 0f ? fadeTime / duration : 1f);
+            bool skipped =
+                Time.frameCount != fadeStartFrame && confirmAction.action.WasPressedThisFrame();
+            return skipped || fadeTime >= duration;
         }
 
         // ---------------- Fail ----------------
@@ -379,10 +481,65 @@ namespace ObstacleLevel
         // ---------------- Save ----------------
 
         // Save Button on Pause / Fail Screen. Checkpoint = the active Checkpoint's number in checkpoints.
+        // A collected Crystal and a broken Wall destroy themselves, so they are the empty elements of their lists.
         private void OnSaveRequested()
         {
-            // TODO: overwrite the Save File with checkpoint activeCheckpoint for the Obstacle level.
-            Debug.Log($"Save obstacle level at checkpoint {activeCheckpoint}");
+            int profile = SaveSystem.SelectedProfile;
+            SaveSystem.Profile save = SaveSystem.Load(profile);
+            save.obstacleCheckpoint = activeCheckpoint;
+            save.obstacleCrystals = DestroyedIndices(crystals);
+            save.obstacleWalls = DestroyedIndices(breakableWalls);
+            save.obstacleBoxes = System.Array.ConvertAll(boxes, box => box.SavedPosition);
+            save.obstacleSkyTime = dayNightCycle.CycleTime;
+            SaveSystem.Save(profile, save);
+            Debug.Log(
+                $"Saved obstacle level at checkpoint {activeCheckpoint} (profile {profile + 1})"
+            );
+        }
+
+        // Indices of the elements already destroyed.
+        private static int[] DestroyedIndices<T>(T[] list)
+            where T : Object
+        {
+            List<int> destroyed = new();
+
+            for (int i = 0; i < list.Length; i++)
+                if (list[i] == null)
+                    destroyed.Add(i);
+
+            return destroyed.ToArray();
+        }
+
+        // Load: before the level starts, the saved Crystals and Walls are removed, the boxes moved and the sky set.
+        private void LoadProgress()
+        {
+            SaveSystem.Profile save = SaveSystem.Load(SaveSystem.SelectedProfile);
+            crystalCollected = DestroyAt(crystals, save.obstacleCrystals);
+            DestroyAt(breakableWalls, save.obstacleWalls);
+            dayNightCycle.CycleTime = save.obstacleSkyTime;
+
+            // a save from before the level changed may have fewer boxes
+            for (int i = 0; i < Mathf.Min(boxes.Length, save.obstacleBoxes.Length); i++)
+                boxes[i].SavedPosition = save.obstacleBoxes[i];
+        }
+
+        // Destroys the elements at these indices; returns how many. An index that is not in the list (a save
+        // from before the level changed) is skipped.
+        private static int DestroyAt<T>(T[] list, int[] indices)
+            where T : Component
+        {
+            int count = 0;
+
+            foreach (int i in indices)
+            {
+                if (i >= 0 && i < list.Length)
+                {
+                    Destroy(list[i].gameObject);
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         // ---------------- Exit ----------------

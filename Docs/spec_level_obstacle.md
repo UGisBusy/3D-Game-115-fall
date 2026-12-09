@@ -122,7 +122,8 @@ A tray of spikes that acts as one trap: one collider box covers the whole spikes
 
 ### Spinning Blade
 - A long rod with a blade on each side, spinning in place
-- Touching any part hurts the Player (1 damage), pushes the Player away from the blade and bumps them up, so they can recover in the air.
+- Built as a Center that spins (`Spinner` + a kinematic Rigidbody) and carries its rods and blades (its children) around; each blade can also spin on its own axis (`Spinner` without a Rigidbody)
+- Touching a blade hurts the Player (1 damage), pushes the Player away from the blade and bumps them up, so they can recover in the air (`SpinningBlade` on each blade, the object with its collider).
 
 ## UI
 The HUD (scripts in `UISystem`):

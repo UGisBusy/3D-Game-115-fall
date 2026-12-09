@@ -21670,7 +21670,7 @@ PrefabInstance:
       objectReference: {fileID: 225490653}
     - target: {fileID: 7271312062016810145, guid: 0f00ffe77d0306b419f1af8db1f6f01c, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 18.3
+      value: 18.83
       objectReference: {fileID: 0}
     - target: {fileID: 7271312062016810145, guid: 0f00ffe77d0306b419f1af8db1f6f01c, type: 3}
       propertyPath: m_LocalPosition.y
@@ -21678,7 +21678,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7271312062016810145, guid: 0f00ffe77d0306b419f1af8db1f6f01c, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 28.9
+      value: 31.78
       objectReference: {fileID: 0}
     - target: {fileID: 7271312062016810145, guid: 0f00ffe77d0306b419f1af8db1f6f01c, type: 3}
       propertyPath: m_LocalRotation.w
@@ -50639,17 +50639,17 @@ MonoBehaviour:
     fullVolumeDistance: 5
     maxDistance: 40
   timeGrades:
-    a: 240
-    b: 360
-    c: 540
+    a: 300
+    b: 400
+    c: 500
   damageGrades:
+    a: 2
+    b: 4
+    c: 6
+  respawnGrades:
     a: 0
     b: 2
     c: 4
-  respawnGrades:
-    a: 0
-    b: 1
-    c: 3
   dayNightCycle: {fileID: 1819348686}
   currentStateName: 
   testCheckpoint: {fileID: 1343160973}
@@ -71469,7 +71469,7 @@ PrefabInstance:
       objectReference: {fileID: 1669618842}
     - target: {fileID: 7271312062016810145, guid: 0f00ffe77d0306b419f1af8db1f6f01c, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -11.5
+      value: -12.4
       objectReference: {fileID: 0}
     - target: {fileID: 7271312062016810145, guid: 0f00ffe77d0306b419f1af8db1f6f01c, type: 3}
       propertyPath: m_LocalPosition.y

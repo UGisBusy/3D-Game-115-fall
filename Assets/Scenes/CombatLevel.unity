@@ -1908,7 +1908,7 @@ Canvas:
   m_OverridePixelPerfect: 0
   m_SortingBucketNormalizedSize: 0
   m_VertexColorAlwaysGammaSpace: 0
-  m_AdditionalShaderChannelsFlag: 0
+  m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
   m_SortingOrder: 0
@@ -56828,17 +56828,17 @@ MonoBehaviour:
   firstWaveDelay: 3
   waveBreak: 5
   timeGrades:
-    a: 150
-    b: 210
-    c: 300
+    a: 300
+    b: 400
+    c: 500
   damageGrades:
-    a: 0
-    b: 2
-    c: 4
+    a: 2
+    b: 5
+    c: 8
   missedShotGrades:
-    a: 0
-    b: 3
-    c: 6
+    a: 2
+    b: 5
+    c: 8
   respawnGrades:
     a: 0
     b: 1

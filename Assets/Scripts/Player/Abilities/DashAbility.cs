@@ -58,6 +58,9 @@ namespace PlayerSystem
             PlayerEvents.RaiseDashEnded();
         }
 
+        // Difficulty (Player.UseEasyStats): replace the Inspector value.
+        public void SetCooldown(float seconds) => cooldown = Mathf.Max(0f, seconds);
+
         public void ResetCooldown()
         {
             IsDashing = false;

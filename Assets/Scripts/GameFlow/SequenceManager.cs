@@ -34,6 +34,8 @@ public class SequenceManager : MonoBehaviour
     // set by MenuEvents.LevelStartRequested, read when entering gameState
     LevelId selectedLevel;
     int selectedCheckpoint; // 0 = start from the beginning
+    float selectedTime; // level timer to start from: 0 from the beginning, the saved time on Load
+    RunStats selectedStats; // results' counts to start from: all 0 from the beginning, the saved ones on Load
 
     private void Awake()
     {
@@ -107,19 +109,39 @@ public class SequenceManager : MonoBehaviour
         instance = null;
     }
 
-    private void OnBackPerformed(InputAction.CallbackContext _) => MenuEvents.RaiseBackRequested();
+    // The controller's Back (South) is not Back while Settings waits for a new button (it may be that button)
+    // or while a slider is being adjusted (it stops that).
+    private void OnBackPerformed(InputAction.CallbackContext context)
+    {
+        if (
+            context.control?.device is Gamepad
+            && (UISystem.SettingsMenu.IsRebinding || UISystem.MenuFocus.ConsumesBack)
+        )
+            return;
+        MenuEvents.RaiseBackRequested();
+    }
 
+    // Start: checkpoint 0, timer 0, counts 0. Load (Start From Checkpoint): see ResumeCheckpoint / ResumeTime /
+    // ResumeStats.
     private void OnLevelStartRequested(LevelId level, bool fromCheckpoint)
     {
         selectedLevel = level;
         FromSave = fromCheckpoint;
         selectedCheckpoint = fromCheckpoint ? ResumeCheckpoint(level) : 0;
+        selectedTime = fromCheckpoint ? ResumeTime(level) : 0f;
+        selectedStats = fromCheckpoint ? ResumeStats(level) : default;
     }
 
     private void OnCharacterConfirmed(int character) => Character = character;
 
     // Where Load (Start From Checkpoint) starts: the selected profile's save for the level (nothing saved: from the start).
     private int ResumeCheckpoint(LevelId level) => Mathf.Max(0, SaveSystem.GetCheckpoint(level));
+
+    // The level timer Load starts from: the level's saved time (nothing saved: 0).
+    private float ResumeTime(LevelId level) => SaveSystem.GetTime(level);
+
+    // The results' counts Load starts from: the level's saved ones (nothing saved: all 0).
+    private RunStats ResumeStats(LevelId level) => SaveSystem.GetStats(level);
 
     private void SetStates()
     {
@@ -211,7 +233,7 @@ public class SequenceManager : MonoBehaviour
             return;
         }
 
-        levelManager.StartLevel(selectedCheckpoint);
+        levelManager.StartLevel(selectedCheckpoint, selectedTime, selectedStats);
     }
 
     private void ExitGame()

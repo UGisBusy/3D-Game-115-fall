@@ -16,13 +16,24 @@ namespace ObstacleLevel
     ///   Dying    --DeathFinished-->     Fail      fade done, or Space skips it
     ///   Completing --CompletingFinished--> Complete fade done, or Space skips it
     ///   Pause    --ContinueRequested--> Play      ESC or Continue Button
+    ///                                             Respawn Button too, then in Play it respawns the Player at the
+    ///                                             active Checkpoint (LevelEvents.RespawnRequested, no death)
     ///   Pause    --ExitRequested-->     Exit      Back To Menu Button
     ///   Fail     --RetryRequested-->    Play      Space or Retry Button: respawn at the active Checkpoint
     ///   Fail     --ExitRequested-->     Exit      Back To Menu Button
     ///   Complete --ExitRequested-->     Exit      Space or Back To Menu Button
     /// Pause / Fail Save Button: LevelEvents.SaveRequested (no state change). Saves the active Checkpoint,
-    /// the collected Crystals, the broken Breakable Walls and where the boxes are (a box left on a Pressure Plate
-    /// keeps its Gate open) and the time of day; Load (SequenceManager.FromSave) restores them.
+    /// the level timer and the results' counts (damage taken, respawns), the collected Crystals, the broken Breakable Walls and
+    /// which box holds each Pressure Plate down, into the current difficulty's saves (SaveSystem.Current);
+    /// Load (SequenceManager.FromSave) restores them: that box is put back on its plate (so its Gate is open), every
+    /// other box is at its start.
+    /// Level timer: runs only in Play, so it stops while paused, dying / dead and completing / complete.
+    /// It is also the time of day: the Day Night Cycle follows it (so a loaded game has the same sky).
+    /// Respawning keeps it running; it starts at the time given to StartLevel (0 from the beginning, the saved time on Load).
+    /// Results on the Complete Screen, each graded A to D (see the Results header): time, damage taken
+    /// (from traps only: falling into the Death Zone is not damage), respawns (deaths, falls included,
+    /// + Respawn Button). The counts go on like the timer: respawning keeps them, Save stores them, StartLevel starts them from
+    /// the given stats (0 from the beginning, the saved ones on Load).
     /// Pause, Fail and Complete show their screen (LevelUIManager), freeze time and sound, and turn the
     /// Player's input off, which also shows the cursor (PlayerInputReader -> CursorControl).
     /// Exit raises LevelEvents.Exited: SequenceManager goes back to the Main Menu.
@@ -31,9 +42,9 @@ namespace ObstacleLevel
     /// and stays that way: the day and night cycle stops.
     /// Respawning is owned by SpawnManager.
     /// Where the Player starts:
-    ///  - Launched from the Menu: SequenceManager calls StartLevel(x) (ILevelManager): checkpoints[x], 0 = level start.
+    ///  - Launched from the Menu: SequenceManager calls StartLevel(x, time, stats) (ILevelManager): checkpoints[x], 0 = level start.
     ///  - Load gives the saved Checkpoint.
-    ///  - Scene played directly in the editor: testCheckpoint (empty = checkpoints[0]).
+    ///  - Scene played directly in the editor: testCheckpoint (empty = checkpoints[0]), timer from 0.
     /// </summary>
     public class ObstacleLevelManager : MonoBehaviour, ILevelManager
     {
@@ -68,10 +79,16 @@ namespace ObstacleLevel
         private BreakableWall[] breakableWalls = new BreakableWall[0];
 
         [Tooltip(
-            "Every Crate and Boulder in the level. The save keeps their positions in this order."
+            "Every Crate and Boulder in the level. The save names the box on each plate by its index here."
         )]
         [SerializeField]
         private PushableBox[] boxes = new PushableBox[0];
+
+        [Tooltip(
+            "Every Pressure Plate in the level. The save keeps, for each, which box holds it down; Load puts it back."
+        )]
+        [SerializeField]
+        private PressurePlate[] plates = new PressurePlate[0];
 
         [Tooltip("The Star in the scene. Hidden until every Crystal is collected.")]
         [SerializeField]
@@ -89,6 +106,19 @@ namespace ObstacleLevel
         [SerializeField]
         private Effect starAppearedEffect;
 
+        [Header("Results (Complete Screen)")]
+        [Tooltip("Level time in seconds.")]
+        [SerializeField]
+        private GradeScale timeGrades = new(240f, 360f, 540f);
+
+        [Tooltip("HP lost to traps (falls don't count).")]
+        [SerializeField]
+        private GradeScale damageGrades = new(0f, 2f, 4f);
+
+        [Tooltip("Deaths (falls into the Death Zone too) plus Pause Screen Respawns.")]
+        [SerializeField]
+        private GradeScale respawnGrades = new(0f, 1f, 3f);
+
         [Tooltip("The day and night cycle on the sun. It stops when the Star appears.")]
         [SerializeField]
         private DayNightCycle dayNightCycle;
@@ -102,6 +132,12 @@ namespace ObstacleLevel
 
         private Checkpoint spawnCheckpoint; // where this run starts
         private int activeCheckpoint; // checkpoints index of the active Checkpoint, -1 = not in the list
+
+        private float levelTime; // level timer (seconds), only runs in Play
+
+        // results (Complete Screen)
+        private int damageTaken;
+        private int respawns; // deaths + Respawn Button
 
         private int crystalCollected;
 
@@ -139,6 +175,7 @@ namespace ObstacleLevel
             CheckFilled(crystals, "Crystal");
             CheckFilled(breakableWalls, "Breakable Wall");
             CheckFilled(boxes, "Box");
+            CheckFilled(plates, "Pressure Plate");
 
             BuildStateMachine();
             SequenceManager.RegisterLevelManager(this);
@@ -160,6 +197,7 @@ namespace ObstacleLevel
             pauseAction.action.Enable();
             confirmAction.action.Enable();
             LevelEvents.CheckpointActivated += OnCheckpointActivated;
+            PlayerEvents.Hurt += OnPlayerHurt;
         }
 
         private void OnDisable()
@@ -167,7 +205,11 @@ namespace ObstacleLevel
             pauseAction.action.Disable();
             confirmAction.action.Disable();
             LevelEvents.CheckpointActivated -= OnCheckpointActivated;
+            PlayerEvents.Hurt -= OnPlayerHurt;
         }
+
+        // Only traps hurt the Player here; the Death Zone kills without a hit, so falls aren't damage.
+        private void OnPlayerHurt(HitInfo hit) => damageTaken += hit.Damage;
 
         private void OnCheckpointActivated(Checkpoint checkpoint) =>
             activeCheckpoint = System.Array.IndexOf(checkpoints, checkpoint);
@@ -178,7 +220,7 @@ namespace ObstacleLevel
         private void Start()
         {
             if (!SequenceManager.IsRunning)
-                StartAt(testCheckpoint != null ? testCheckpoint : GetCheckpoint(0));
+                StartAt(testCheckpoint != null ? testCheckpoint : GetCheckpoint(0), 0f, default);
         }
 
         private void Update()
@@ -237,18 +279,22 @@ namespace ObstacleLevel
 
         // ------------- StartLevel -------------
 
-        // Called by SequenceManager once the scene has loaded (spec: Start State). checkpoint = checkpoints index.
-        public void StartLevel(int checkpoint)
+        // Called by SequenceManager once the scene has loaded (spec: Start State). checkpoint = checkpoints index,
+        // time / stats = the level timer and results' counts to start from (0 from the beginning, the saved ones on Load).
+        public void StartLevel(int checkpoint, float time, RunStats stats)
         {
             if (SequenceManager.FromSave)
                 LoadProgress();
 
-            StartAt(GetCheckpoint(checkpoint));
+            StartAt(GetCheckpoint(checkpoint), time, stats);
         }
 
-        private void StartAt(Checkpoint checkpoint)
+        private void StartAt(Checkpoint checkpoint, float time, RunStats stats)
         {
             spawnCheckpoint = checkpoint;
+            levelTime = Mathf.Max(0f, time);
+            damageTaken = Mathf.Max(0, stats.damageTaken);
+            respawns = Mathf.Max(0, stats.respawns);
             activeCheckpoint = System.Array.IndexOf(checkpoints, checkpoint);
             stateMachine.EnterState(startState);
         }
@@ -272,6 +318,8 @@ namespace ObstacleLevel
         private void OnStartEnter()
         {
             HideScreens();
+            levelUI.ShowTime(levelTime);
+            dayNightCycle.CycleTime = levelTime; // the time of day is the level timer
             spawnManager.SetActiveCheckpoint(spawnCheckpoint);
             spawnManager.SpawnPlayer();
 
@@ -286,17 +334,50 @@ namespace ObstacleLevel
         {
             LevelEvents.Collected += OnCollected;
             PlayerEvents.Died += OnPlayerDied;
+            LevelEvents.RespawnRequested += OnRespawnRequested;
         }
 
         private void OnPlayExit()
         {
             LevelEvents.Collected -= OnCollected;
             PlayerEvents.Died -= OnPlayerDied;
+            LevelEvents.RespawnRequested -= OnRespawnRequested;
+        }
+
+        // Pause Screen's Respawn Button: back to the active Checkpoint with full HP, no death.
+        private void OnRespawnRequested()
+        {
+            respawns++;
+            ResetLooseBoxes();
+            spawnManager.SpawnPlayer();
+        }
+
+        // On a respawn (Retry, Respawn Button): every box that isn't holding a Pressure Plate down goes back to its
+        // start (break / respawn effects), so a half pushed puzzle starts over; a box on a plate stays,
+        // as Load would keep it. Not at the level's start: a box Load put on its plate must stay there.
+        private void ResetLooseBoxes()
+        {
+            var onPlates = new HashSet<PushableBox>();
+            foreach (PressurePlate plate in plates)
+            {
+                PushableBox box = plate.PressingBox();
+                if (box != null)
+                    onPlates.Add(box);
+            }
+
+            foreach (PushableBox box in boxes)
+                if (!onPlates.Contains(box))
+                    box.ReturnToStart();
         }
 
         // Dying darkens the screen while the death effect plays, then the Fail Screen freezes the level
         // (the death Effect has Play While Paused on, in LevelEffects, so it finishes over it when skipped).
-        private void OnPlayerDied() => LevelTransitions.RaiseFailed();
+        // Counted now (not on Retry), so a save from the Fail Screen already has it.
+        private void OnPlayerDied()
+        {
+            respawns++;
+            LevelTransitions.RaiseFailed();
+        }
 
         private void CollectCrystal()
         {
@@ -327,6 +408,10 @@ namespace ObstacleLevel
 
         private void PlayTick(float dt)
         {
+            levelTime += dt;
+            levelUI.ShowTime(levelTime);
+            dayNightCycle.CycleTime = levelTime;
+
             if (pauseAction.action.WasPressedThisFrame())
             {
                 LevelTransitions.RaisePauseRequested();
@@ -421,8 +506,7 @@ namespace ObstacleLevel
         {
             fadeTime += dt;
             levelUI.SetFade(duration > 0f ? fadeTime / duration : 1f);
-            bool skipped =
-                Time.frameCount != fadeStartFrame && confirmAction.action.WasPressedThisFrame();
+            bool skipped = Time.frameCount != fadeStartFrame && ConfirmPressed();
             return skipped || fadeTime >= duration;
         }
 
@@ -450,19 +534,23 @@ namespace ObstacleLevel
         private void FailTick(float dt)
         {
             // Fail Screen: Space retries.
-            if (confirmAction.action.WasPressedThisFrame())
+            if (ConfirmPressed())
                 LevelTransitions.RaiseRetryRequested();
         }
 
         // Respawn at the active Checkpoint (the last one the Player touched).
-        private void OnRetryRequested() => spawnManager.SpawnPlayer();
+        private void OnRetryRequested()
+        {
+            ResetLooseBoxes();
+            spawnManager.SpawnPlayer();
+        }
 
         // ---------------- Complete ----------------
 
         private void OnCompleteEnter()
         {
             Freeze(true);
-            levelUI.ShowComplete();
+            levelUI.ShowComplete(Results());
         }
 
         private void OnCompleteExit()
@@ -473,27 +561,50 @@ namespace ObstacleLevel
 
         private void CompleteTick(float dt)
         {
-            // Complete Screen: Space goes back to the Main Menu.
-            if (confirmAction.action.WasPressedThisFrame())
+            // Complete Screen: Space skips the results reveal, then goes back to the Main Menu.
+            if (ConfirmPressed() && !levelUI.SkipCompleteResults())
                 LevelTransitions.RaiseExitRequested();
         }
 
+        // Space / the controller's South. Not when the controller has a button selected: then South presses
+        // that button instead (UI Submit).
+        private bool ConfirmPressed() =>
+            confirmAction.action.WasPressedThisFrame()
+            && !UISystem.MenuFocus.IsUiPress(confirmAction.action);
+
+        // The Complete Screen's rows, top to bottom: time, damage taken, respawns.
+        private LevelResult[] Results() =>
+            new[]
+            {
+                timeGrades.Result(levelTime, isTime: true),
+                damageGrades.Result(damageTaken),
+                respawnGrades.Result(respawns),
+            };
+
         // ---------------- Save ----------------
 
-        // Save Button on Pause / Fail Screen. Checkpoint = the active Checkpoint's number in checkpoints.
+        // Save Button on Pause / Fail Screen. Checkpoint = the active Checkpoint's number in checkpoints,
+        // with the level timer (stopped while on these screens) and the results' counts.
         // A collected Crystal and a broken Wall destroy themselves, so they are the empty elements of their lists.
         private void OnSaveRequested()
         {
             int profile = SaveSystem.SelectedProfile;
-            SaveSystem.Profile save = SaveSystem.Load(profile);
+            SaveSystem.Profile data = SaveSystem.Load(profile);
+            SaveSystem.Progress save = SaveSystem.Current(data); // this difficulty's saves
             save.obstacleCheckpoint = activeCheckpoint;
+            save.obstacleTime = levelTime;
+            save.obstacleStats = new RunStats { damageTaken = damageTaken, respawns = respawns };
             save.obstacleCrystals = DestroyedIndices(crystals);
             save.obstacleWalls = DestroyedIndices(breakableWalls);
-            save.obstacleBoxes = System.Array.ConvertAll(boxes, box => box.SavedPosition);
-            save.obstacleSkyTime = dayNightCycle.CycleTime;
-            SaveSystem.Save(profile, save);
+            // the Player standing on a plate doesn't count: only a box keeps it down after Load
+            save.obstaclePlates = System.Array.ConvertAll(
+                plates,
+                plate => System.Array.IndexOf(boxes, plate.PressingBox())
+            );
+            SaveSystem.Save(profile, data);
             Debug.Log(
-                $"Saved obstacle level at checkpoint {activeCheckpoint} (profile {profile + 1})"
+                $"Saved obstacle level at checkpoint {activeCheckpoint}, time {LevelUIManager.FormatTime(levelTime)}, "
+                    + $"damage {damageTaken}, respawns {respawns} ({GameDifficulty.Current}, profile {profile + 1})"
             );
         }
 
@@ -510,17 +621,24 @@ namespace ObstacleLevel
             return destroyed.ToArray();
         }
 
-        // Load: before the level starts, the saved Crystals and Walls are removed, the boxes moved and the sky set.
+        // Load: before the level starts, the saved Crystals and Walls are removed and each saved plate gets its box back
+        // (from the current difficulty's saves). The sky follows the saved level timer (StartLevel's time).
         private void LoadProgress()
         {
-            SaveSystem.Profile save = SaveSystem.Load(SaveSystem.SelectedProfile);
+            SaveSystem.Progress save = SaveSystem.Current(
+                SaveSystem.Load(SaveSystem.SelectedProfile)
+            );
             crystalCollected = DestroyAt(crystals, save.obstacleCrystals);
             DestroyAt(breakableWalls, save.obstacleWalls);
-            dayNightCycle.CycleTime = save.obstacleSkyTime;
 
-            // a save from before the level changed may have fewer boxes
-            for (int i = 0; i < Mathf.Min(boxes.Length, save.obstacleBoxes.Length); i++)
-                boxes[i].SavedPosition = save.obstacleBoxes[i];
+            // The other boxes stay at their starts. A save from before the level changed may name
+            // plates or boxes that aren't in the lists: skipped.
+            for (int i = 0; i < Mathf.Min(plates.Length, save.obstaclePlates.Length); i++)
+            {
+                int box = save.obstaclePlates[i];
+                if (box >= 0 && box < boxes.Length)
+                    boxes[box].PlaceOn(plates[i]);
+            }
         }
 
         // Destroys the elements at these indices; returns how many. An index that is not in the list (a save

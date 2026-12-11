@@ -8,6 +8,7 @@ using UnityEngine;
 ///  - anything else (Independent, Dashable Env Obj): just break
 /// Moves by sphere-casting ahead every frame, so a fast arrow can't skip through thin objects.
 /// Trigger colliders (collectibles, checkpoints) are ignored.
+/// Breaking without hurting an IDamageable (Enemy, shield), or timing out, raises CombatEvents.ProjectileMissed.
 ///
 /// Prefab setup: this component + a visual child pointing along +Z. No Rigidbody or Collider needed.
 /// Visual: low poly fireball (Assets/Fireball). On a hit it spawns impactPrefab; the trail children
@@ -84,6 +85,7 @@ public class Arrow : MonoBehaviour
         lifetime -= dt;
         if (lifetime <= 0f)
         {
+            CombatEvents.RaiseProjectileMissed();
             Break();
             return;
         }
@@ -97,7 +99,8 @@ public class Arrow : MonoBehaviour
             Vector3 normal = startedInside ? -direction : hit.normal;
             transform.position += direction * hit.distance;
 
-            HandleHit(hit);
+            if (!HandleHit(hit))
+                CombatEvents.RaiseProjectileMissed();
             CombatEvents.RaiseProjectileImpact(point);
             SpawnImpact(point, normal);
             Break();
@@ -144,18 +147,20 @@ public class Arrow : MonoBehaviour
         return owner != null && t.IsChildOf(owner.transform);
     }
 
-    private void HandleHit(RaycastHit hit)
+    // True when it hit an IDamageable (Enemy, shield).
+    private bool HandleHit(RaycastHit hit)
     {
         var damageable = hit.collider.GetComponentInParent<IDamageable>();
         if (damageable != null)
         {
             damageable.TakeHit(HitInfo.Create(damage, owner));
-            return;
+            return true;
         }
 
         Rigidbody body = hit.rigidbody;
         if (body != null && !body.isKinematic)
             body.AddForce(direction * pushImpulse, ForceMode.Impulse);
+        return false;
     }
 
     private void SpawnImpact(Vector3 point, Vector3 normal)

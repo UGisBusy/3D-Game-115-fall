@@ -36,6 +36,10 @@ public static class CombatEvents
     // Raised by a fireball (Arrow) when it hits anything: Enemy, shield, wall, floor. (hit point)
     public static event Action<Vector3> ProjectileImpact;
 
+    // Raised by a fireball (Arrow) that breaks without hitting an Enemy or shield: it hit a wall, the floor,
+    // a box, or timed out. (Not when it is removed because the Player spawned.)
+    public static event Action ProjectileMissed;
+
     // ---------- Raise ----------
     public static void RaiseWaveStarted(int index, int total) => WaveStarted?.Invoke(index, total);
 
@@ -63,6 +67,8 @@ public static class CombatEvents
     public static void RaiseProjectileImpact(Vector3 position) =>
         ProjectileImpact?.Invoke(position);
 
+    public static void RaiseProjectileMissed() => ProjectileMissed?.Invoke();
+
     // clear old subscribers at startup
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
@@ -79,5 +85,6 @@ public static class CombatEvents
         ShieldBlocked = null;
         ShieldBroken = null;
         ProjectileImpact = null;
+        ProjectileMissed = null;
     }
 }

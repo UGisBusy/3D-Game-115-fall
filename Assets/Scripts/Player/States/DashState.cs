@@ -3,9 +3,11 @@ using UnityEngine;
 namespace PlayerSystem
 {
     /// <summary>
-    /// Dash toward camera forward: fixed velocity, no control, no gravity, invincible.
-    ///  - On the ground: horizontal or up only (the down part of the camera pitch is removed).
-    ///  - In the air: full camera forward, including down.
+    /// Dash: fixed velocity, no control, no gravity, invincible. Settings' Dash Mode picks the direction:
+    ///  - Camera (default): the camera's forward.
+    ///      On the ground: horizontal or up only (the down part of the camera pitch is removed).
+    ///      In the air: full camera forward, including down.
+    ///  - Character: straight ahead of where the character faces, always level.
     /// On exit keeps DashAbility.ExitSpeedRatio of the dash velocity.
     /// Raises DashFinished after DashAbility.Duration.
     /// </summary>
@@ -55,6 +57,14 @@ namespace PlayerSystem
 
         private Vector3 GetDashDirection()
         {
+            if (GameSettings.Current.dashTowardFacing)
+            {
+                Vector3 front = player.transform.forward;
+                front.y = 0f;
+                if (front.sqrMagnitude > 0.0001f)
+                    return front.normalized;
+            }
+
             Vector3 dir = Input.CameraForward;
             if (Motor.IsGrounded && dir.y < 0f)
             {

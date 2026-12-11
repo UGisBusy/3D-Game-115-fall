@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 9184550057541773884}
   - component: {fileID: 4744934946670566944}
   - component: {fileID: 1616829095690205728}
+  - component: {fileID: 817916389899493331}
   m_Layer: 21
   m_Name: EnemyBase
   m_TagString: Untagged
@@ -100,6 +101,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyGlow
   glow: {fileID: 927502715562113268}
   followBone: {fileID: 0}
+--- !u!114 &817916389899493331
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 880993096176346227}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84c6a96fd5abf9d46982b163105ebd4e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UISystem.MinimapIcon
+  sprite: {fileID: 21300000, guid: de8d6a436d34eae4fa614a963febc5ff, type: 3}
+  color: {r: 1, g: 1, b: 1, a: 1}
+  size: {x: 20, y: 20}
+  turnWithObject: 0
+  keepOnEdge: 1
+  sonar: 0
 --- !u!1 &2431346244047071222
 GameObject:
   m_ObjectHideFlags: 0

@@ -118,4 +118,4 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 51
   groundOffset: 0.03
-  groundCheckDistance: 3
+  groundCheckDistance: 50

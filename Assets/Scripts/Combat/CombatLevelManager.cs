@@ -13,11 +13,19 @@ using UnityEngine.InputSystem;
 ///   Dying    --DeathFinished-->     Fail      fade done, or Space skips it
 ///   Completing --CompletingFinished--> Complete fade done, or Space skips it
 ///   Pause    --ContinueRequested--> Play      ESC or Continue Button
+///                                             Respawn Button too, then in Play it restarts the current Wave
+///                                             (LevelEvents.RespawnRequested: like Retry, without a death)
 ///   Pause    --ExitRequested-->     Exit      Back To Menu Button
 ///   Fail     --RetryRequested-->    Play      Space or Retry Button
 ///   Fail     --ExitRequested-->     Exit      Back To Menu Button
 ///   Complete --ExitRequested-->     Exit      Space or Back To Menu Button
 /// Pause / Fail Save Button: LevelEvents.SaveRequested (no state change).
+/// Level timer: runs only in Play, so it stops while paused, dying / dead and completing / complete.
+/// Retry keeps it running; it starts at 0 from the beginning, at the saved time on Load. Save stores it.
+/// Results on the Complete Screen, each graded A to D (see the Results header): time, damage taken,
+/// missed shots (fireballs that hit no Enemy or shield), respawns (deaths + Respawn Button).
+/// The counts go on like the timer:
+/// Retry keeps them, Save stores them, Load goes on from the saved ones, Start resets them.
 ///
 /// Waves (run in Play): read from the WaveSet (Waves File); EnemySpawner places the enemies.
 /// One Wave at a time. When it is cleared (nothing alive, no group waiting), wait waveBreak sec, then start the next.
@@ -63,6 +71,23 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
     [SerializeField]
     private float waveBreak = 5f; // seconds between a cleared Wave and the next one
 
+    [Header("Results (Complete Screen)")]
+    [Tooltip("Level time in seconds.")]
+    [SerializeField]
+    private GradeScale timeGrades = new(150f, 210f, 300f);
+
+    [Tooltip("HP lost to Enemies.")]
+    [SerializeField]
+    private GradeScale damageGrades = new(0f, 2f, 4f);
+
+    [Tooltip("Fireballs that hit no Enemy or shield (a wall, the floor, or nothing).")]
+    [SerializeField]
+    private GradeScale missedShotGrades = new(2f, 5f, 10f);
+
+    [Tooltip("Deaths plus Pause Screen Respawns.")]
+    [SerializeField]
+    private GradeScale respawnGrades = new(0f, 1f, 3f);
+
     [Header("Debug")]
     [SerializeField]
     private string currentStateName;
@@ -93,6 +118,14 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
     private bool allWavesCleared;
     private float waveTimer;
 
+    // ---- Level timer (seconds), only runs in Play ----
+    private float levelTime;
+
+    // ---- Results (Complete Screen) ----
+    private int damageTaken;
+    private int missedShots;
+    private int respawns; // deaths + Respawn Button
+
     // ---- Dying / Completing screen fade ----
     private float fadeTime;
     private int fadeStartFrame;
@@ -110,27 +143,41 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
     {
         SetActionEnabled(pauseAction, true);
         SetActionEnabled(confirmAction, true);
+        PlayerEvents.Hurt += OnPlayerHurt;
+        CombatEvents.ProjectileMissed += OnProjectileMissed;
     }
 
     private void OnDisable()
     {
         SetActionEnabled(pauseAction, false);
         SetActionEnabled(confirmAction, false);
+        PlayerEvents.Hurt -= OnPlayerHurt;
+        CombatEvents.ProjectileMissed -= OnProjectileMissed;
     }
+
+    private void OnPlayerHurt(HitInfo hit) => damageTaken += hit.Damage;
+
+    private void OnProjectileMissed() => missedShots++;
 
     private void Start()
     {
         // Normally SequenceManager calls StartLevel. Without it (scene played directly
         // in the editor) start on our own so the level can still be tested alone.
         if (!SequenceManager.IsRunning)
-            StartLevel(testCheckpoint);
+            StartLevel(testCheckpoint, 0f, default);
     }
 
     // Called by SequenceManager once the scene finished loading (spec: Start State).
     // checkpoint = Wave to start at (0-based), 0 = from the beginning.
-    public void StartLevel(int checkpoint)
+    // time = the level timer to start from (0 from the beginning, the saved time on Load).
+    // stats = the results' counts to start from (all 0 from the beginning, the saved ones on Load).
+    public void StartLevel(int checkpoint, float time, RunStats stats)
     {
         startWave = ClampWave(checkpoint);
+        levelTime = Mathf.Max(0f, time);
+        damageTaken = Mathf.Max(0, stats.damageTaken);
+        missedShots = Mathf.Max(0, stats.missedShots);
+        respawns = Mathf.Max(0, stats.respawns);
         stateMachine.EnterState(startState);
     }
 
@@ -203,6 +250,7 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
         waveActive = false;
         allWavesCleared = false;
         waveTimer = firstWaveDelay;
+        levelUI.ShowTime(levelTime);
         SpawnPlayer();
     }
 
@@ -213,16 +261,29 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
         // Runs again when continuing from Pause / retrying from Fail, so only subscribe here; no resets.
         PlayerEvents.Died += OnPlayerDied;
         LevelEvents.Collected += OnCollected;
+        LevelEvents.RespawnRequested += OnRespawnRequested;
     }
 
     private void OnPlayExit()
     {
         PlayerEvents.Died -= OnPlayerDied;
         LevelEvents.Collected -= OnCollected;
+        LevelEvents.RespawnRequested -= OnRespawnRequested;
+    }
+
+    // Pause Screen's Respawn Button: like Retry, without a death. Enemies cleared, Player at the center
+    // with full HP and Fireballs, the current Wave starts again.
+    private void OnRespawnRequested()
+    {
+        respawns++;
+        RestartCurrentWave();
     }
 
     private void PlayTick(float dt)
     {
+        levelTime += dt;
+        levelUI.ShowTime(levelTime);
+
         if (PausePressed())
         {
             LevelTransitions.RaisePauseRequested();
@@ -235,7 +296,12 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
     }
 
     // Dying darkens the screen while the death effect plays, then the Fail Screen freezes the level.
-    private void OnPlayerDied() => LevelTransitions.RaiseFailed();
+    // Counted now (not on Retry), so a save from the Fail Screen already has it.
+    private void OnPlayerDied()
+    {
+        respawns++;
+        LevelTransitions.RaiseFailed();
+    }
 
     private void OnCollected(Collectible collectible)
     {
@@ -320,7 +386,7 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
     {
         fadeTime += dt;
         levelUI.SetFade(duration > 0f ? fadeTime / duration : 1f);
-        bool skipped = Time.frameCount != fadeStartFrame && WasPressed(confirmAction);
+        bool skipped = Time.frameCount != fadeStartFrame && ConfirmPressed();
         return skipped || fadeTime >= duration;
     }
 
@@ -351,7 +417,7 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
     private void FailTick(float dt)
     {
         // Fail Screen: Space retries.
-        if (WasPressed(confirmAction))
+        if (ConfirmPressed())
             LevelTransitions.RaiseRetryRequested();
     }
 
@@ -364,7 +430,7 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
         // Freeze the world (enemies, collectible spots, fireballs) behind the Level Complete Screen.
         Time.timeScale = 0f;
         SetPlayerInputEnabled(false);
-        levelUI.ShowComplete();
+        levelUI.ShowComplete(Results());
         Debug.Log("Combat level complete");
     }
 
@@ -377,21 +443,39 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
 
     private void CompleteTick(float dt)
     {
-        // Spec: press Enter to go back to Main Menu.
-        if (WasPressed(confirmAction))
+        // Space: skip the results reveal, then go back to the Main Menu.
+        if (ConfirmPressed() && !levelUI.SkipCompleteResults())
             LevelTransitions.RaiseExitRequested();
     }
 
+    // The Complete Screen's rows, top to bottom: time, damage taken, missed shots, respawns.
+    private LevelResult[] Results() =>
+        new[]
+        {
+            timeGrades.Result(levelTime, isTime: true),
+            damageGrades.Result(damageTaken),
+            missedShotGrades.Result(missedShots),
+            respawnGrades.Result(respawns),
+        };
+
     // ---------------- Save ----------------
 
-    // Save Button on Pause / Fail Screen. Checkpoint = current Wave (the failed one when in Fail).
+    // Save Button on Pause / Fail Screen. Checkpoint = current Wave (the failed one when in Fail),
+    // with the level timer (stopped while on these screens) and the results' counts.
     private void OnSaveRequested()
     {
         // The Wave in progress (the one to fight again on Load); after the last Wave, the last one.
         int checkpoint = Mathf.Clamp(currentWave, 0, Mathf.Max(TotalWaves - 1, 0));
-        SaveSystem.SaveCheckpoint(LevelId.Combat, checkpoint);
+        var stats = new RunStats
+        {
+            damageTaken = damageTaken,
+            missedShots = missedShots,
+            respawns = respawns,
+        };
+        SaveSystem.SaveCheckpoint(LevelId.Combat, checkpoint, levelTime, stats);
         Debug.Log(
-            $"Saved combat level at Wave {checkpoint + 1} (profile {SaveSystem.SelectedProfile + 1})"
+            $"Saved combat level at Wave {checkpoint + 1}, time {LevelUIManager.FormatTime(levelTime)}, "
+                + $"damage {damageTaken}, missed shots {missedShots}, respawns {respawns} (profile {SaveSystem.SelectedProfile + 1})"
         );
     }
 
@@ -504,6 +588,11 @@ public class CombatLevelManager : MonoBehaviour, ILevelManager
     }
 
     private bool PausePressed() => WasPressed(pauseAction);
+
+    // Space / the controller's South. Not when the controller has a button selected: then South presses
+    // that button instead (UI Submit).
+    private bool ConfirmPressed() =>
+        WasPressed(confirmAction) && !UISystem.MenuFocus.IsUiPress(confirmAction.action);
 
     private static bool WasPressed(InputActionReference reference) =>
         reference != null && reference.action.WasPressedThisFrame();

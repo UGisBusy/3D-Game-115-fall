@@ -5,14 +5,26 @@ using UnityEngine;
 /// The 3 save profiles. Each one is a small JSON file in Application.persistentDataPath (profile_1.json ...);
 /// a profile with no file is a new game. The selected profile (profile 1 by default) is remembered in PlayerPrefs.
 ///
-/// A level's progress is its checkpoint number, as Level Managers use it in StartLevel(checkpoint):
+/// A level's progress is its checkpoint number, as Level Managers use it in StartLevel(checkpoint, time):
 /// Obstacle level: index in its Checkpoints list; Combat level: the Wave (0-based). -1 = nothing saved.
-/// The Obstacle level also saves which Crystals are collected, which Breakable Walls are broken, and where the boxes are.
+/// With it, the level timer (seconds played) at the moment of saving; Load continues the timer from there.
+/// And the results' counts so far (RunStats: Combat damage taken, missed shots and respawns, Obstacle damage taken and respawns),
+/// so a loaded run is graded on the whole run.
+/// The Obstacle level also saves which Crystals are collected, which Breakable Walls are broken and which box holds
+/// each Pressure Plate down
+/// (its time of day is the level timer, so the timer restores it too).
+///
+/// Difficulty: each difficulty has its own saves (Progress) in a profile. The Normal ones are the profile's own
+/// fields (as before Easy existed, so older files still load); the Easy ones are its "easy" section.
+/// Every level method below works on the current difficulty's saves (GameDifficulty.Current); code that edits
+/// a loaded Profile itself uses SaveSystem.Current(profile).
 ///
 /// Used by:
-///  - CombatLevelManager: the Save button (Pause / Fail screen) saves the Wave in progress.
-///  - ObstacleLevelManager: the Save button saves the active Checkpoint, Crystals, Breakable Walls and boxes; Load restores them.
-///  - SequenceManager: Level Select's Load starts a level at the saved wave or checkpoint.
+///  - CombatLevelManager: the Save button (Pause / Fail screen) saves the Wave in progress, the timer and
+///    the counts.
+///  - ObstacleLevelManager: the Save button saves the active Checkpoint, the timer, the counts, Crystals,
+///    Breakable Walls and the Pressure Plates' boxes; Load restores them.
+///  - SequenceManager: Level Select's Load starts a level at the saved wave or checkpoint, time and counts.
 ///  - MenuUIManager: a level's Load button is greyed out when the selected profile has no save for it.
 ///  - UISystem.SaveLoadMenu: the profile cards (select, reset, progress).
 /// </summary>
@@ -21,31 +33,63 @@ public static class SaveSystem
     public const int ProfileCount = 3;
     private const string SelectedKey = "SelectedProfile";
 
+    /// <summary>One difficulty's saves: each level's checkpoint, timer and results' counts.</summary>
     [System.Serializable]
-    public class Profile
+    public class Progress
     {
         public int obstacleCheckpoint = -1;
         public int combatCheckpoint = -1;
 
+        // level timer in seconds when saved (missing in older files: 0)
+        public float obstacleTime;
+        public float combatTime;
+
+        // the results' counts when saved (missing in older files: all 0)
+        public RunStats combatStats;
+
+        public RunStats obstacleStats; // damageTaken, respawns
+
         // Obstacle level: indices in ObstacleLevelManager's Crystals / Breakable Walls lists,
-        // and the position of each box in its Boxes list
+        // and for each plate in its Plates list, the index in its Boxes list of the box holding it down (-1 = none)
         public int[] obstacleCrystals = new int[0];
         public int[] obstacleWalls = new int[0];
-        public Vector3[] obstacleBoxes = new Vector3[0];
-
-        // Obstacle level: DayNightCycle's time, so the sky is the same after Load (0 = full day)
-        public float obstacleSkyTime;
+        public int[] obstaclePlates = new int[0];
 
         public int Get(LevelId level) =>
             level == LevelId.Obstacle ? obstacleCheckpoint : combatCheckpoint;
 
-        public void Set(LevelId level, int checkpoint)
+        public float GetTime(LevelId level) =>
+            level == LevelId.Obstacle ? obstacleTime : combatTime;
+
+        public RunStats GetStats(LevelId level) =>
+            level == LevelId.Obstacle ? obstacleStats : combatStats;
+
+        public void Set(LevelId level, int checkpoint, float time, RunStats stats)
         {
             if (level == LevelId.Obstacle)
+            {
                 obstacleCheckpoint = checkpoint;
+                obstacleTime = time;
+                obstacleStats = stats;
+            }
             else
+            {
                 combatCheckpoint = checkpoint;
+                combatTime = time;
+                combatStats = stats;
+            }
         }
+    }
+
+    /// <summary>
+    /// A profile: its own fields are the Normal saves, "easy" holds the Easy ones (missing in older files: empty).
+    /// </summary>
+    [System.Serializable]
+    public class Profile : Progress
+    {
+        public Progress easy = new();
+
+        public Progress For(Difficulty difficulty) => difficulty == Difficulty.Easy ? easy : this;
     }
 
     // 0-based; profile 1 = 0
@@ -91,18 +135,36 @@ public static class SaveSystem
             File.Delete(path);
     }
 
-    // ---------- for the levels ----------
+    // ---------- for the levels (the current difficulty's saves) ----------
 
-    public static void SaveCheckpoint(LevelId level, int checkpoint)
+    public static Progress Current(Profile data) => data.For(GameDifficulty.Current);
+
+    // time: the level timer (seconds) at the moment of saving; stats: the results' counts so far
+    // (only the Combat level keeps them for now)
+    public static void SaveCheckpoint(LevelId level, int checkpoint, float time, RunStats stats)
     {
         int profile = SelectedProfile;
         Profile data = Load(profile);
-        data.Set(level, checkpoint);
+        Current(data).Set(level, checkpoint, time, stats);
         Save(profile, data);
     }
 
     // -1 when the selected profile has nothing saved for this level
-    public static int GetCheckpoint(LevelId level) => Load(SelectedProfile).Get(level);
+    public static int GetCheckpoint(LevelId level) => Current(Load(SelectedProfile)).Get(level);
+
+    // The saved level timer (seconds); 0 when nothing is saved for this level
+    public static float GetTime(LevelId level)
+    {
+        Progress data = Current(Load(SelectedProfile));
+        return data.Get(level) < 0 ? 0f : Mathf.Max(0f, data.GetTime(level));
+    }
+
+    // The saved results' counts; all 0 when nothing is saved for this level
+    public static RunStats GetStats(LevelId level)
+    {
+        Progress data = Current(Load(SelectedProfile));
+        return data.Get(level) < 0 ? default : data.GetStats(level);
+    }
 
     private static string PathOf(int profile) =>
         Path.Combine(

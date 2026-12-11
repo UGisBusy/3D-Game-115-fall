@@ -19,6 +19,25 @@ NOTIFY CHANGE:
 - combat level Wave Info: remove enemy formation, add count and delay; Enemy spawn at random position in area
 - leaving a level (Level Complete Screen, Pause Menu exit buttons) goes back to Main Menu instead of Level Select Menu
 - level screens confirm with Space instead of Enter (Fail Screen: retry, Level Complete Screen: back to Main Menu)
+- Settings Dash Mode (General, under Show HUD): Camera = dash toward the camera's forward (as before; on the ground never down), Character = dash straight ahead of where the character faces, always level (`GameSettings.dashTowardFacing`, read by `DashState`)
+  - in Character mode only, hovering or selecting the Dash Mode button pops up a tip above it (`HoverTip.Shown`, set by `SettingsMenu`): Character mode can't dash upward or downward, recommended only for the Combat level (`HoverTip`: a pixel-art speech bubble, light orange with a plain brown edge, a shadow under it and a tail pointing at the button; Message, colors, width and font size on the component; drawn at the first show)
+- controller support (any gamepad the Input System knows: Xbox, PlayStation, Switch Pro ...), next to keyboard and mouse:
+  - input mode (`MenuFocus`, made at startup): any controller input switches to Controller mode, moving the mouse or pressing a key switches back to Keyboard & Mouse mode; Controller mode hides the menu cursor
+  - Left Stick move, Right Stick camera (Stick Speed on `OrbitCamera`, times the Settings sensitivity), D-pad up / down zoom (held: Pad Zoom Speed per second)
+  - South (A / Cross) jump, Right Bumper dash, Right Trigger hold to charge and release to fire
+  - Start pauses and continues; East (B / Circle) is Space on the level screens (skip the fades, retry, skip the results, leave)
+  - Menus: D-pad / Left Stick moves between buttons in all 4 directions (every button's Navigation is Automatic), East presses (confirm), South goes back
+    - sliders: moving onto one only selects it; East starts adjusting (the 『 』 move onto its handle), left / right then change it, South (or East) stops without going back
+    - South: Main Menu pages go back (Menu/Back); in a level, Settings goes back to Pause and Pause continues the game (`LevelUIManager`)
+    - the EventSystems keep the Input System's default UI actions, but `MenuFocus` swaps their Submit (East, Enter) and Cancel (South, Escape) at every scene load
+    - in Controller mode, when nothing is selected, the top-left button of the front-most screen is selected; on the Fail and Complete screens only after the D-pad / stick moves, so East still does Space's job first
+    - the selected button gets 『 』 corner pieces (top-left and bottom-right): flat pixel-art L pieces in the buttons' own style (dark outline, light top row, darker bottom row) but gold, lying on the button's corners, drawn by `MenuFocus` at startup, breathing out a little; it also shows its hover sprite and plays the hover click
+    - a screen can name the button to start on (`MenuFocus.Preferred`): Settings starts on the Sound slider (selected, not adjusting)
+    - Character Select: moving onto a card selects that character
+  - Settings Keys: the Device Button (Show Controller / Show Keyboard) switches the rows between Keyboard & Mouse and Controller; the view also follows the input mode
+    - Controller view: Jump, Dash, Attack can be rebound to another controller button (not Start, the sticks or D-pad up / down); Move is the Left Stick; Start stops the waiting
+    - names follow the connected controller: PlayStation (Cross, R1 ...) or Xbox (A, RB ...)
+    - Reset Keys resets only the shown device's keys
 - combat level Bow charge: Player keeps facing the move direction while charging, turns to Camera's forward only when the Arrow fires (Arrow still flies Camera's forward)
 - combat level Enemy spawn: spawn area shows a warning 1.5 sec before its Enemy spawn; Wave start 1.5 sec earlier, so Enemy spawn time is unchanged
 
@@ -39,10 +58,19 @@ NOTIFY CHANGE:
       - use first save file by default
     - Start Button to start corresponding level at start point
     - Start From Checkpoint Button to start corresponding level at checkpoint
+      - its label shows the save it loads: Obstacle "Load [flag] checkpoint", Combat "Load [sword] Wave to fight" (1-based); nothing saved: [icon] 0, greyed out
+    - Story icon (a brown pixel-art "i" with a darker right / bottom edge, `UI_Info`) in each level window's lower-right corner: hovering it, or moving the controller onto it, pops up the level's story in a speech bubble (`HoverTip`: Title "Obstacle Level:" / "Combat Level:" centered with a brown underline, then the story in Message, left-aligned with extra line spacing).
+    - the tip bubbles (stories and Dash Mode) use Liberation Serif Bold (`Assets/Fonts`, OFL, its license beside it), made into a dynamic TextMeshPro font at runtime by `HoverTip`'s Font File Not a button to look at: a Button with Transition None, only so the controller can reach it; no sound, clicking does nothing
+    - Mode Button (bottom middle) toggles the difficulty: Normal / Easy (`GameDifficulty`, remembered in PlayerPrefs)
+      - Easy only changes Player stats (Player's Easy Mode, defaults): move speed 5.5 (4.5), jump velocity 8.5 (7.5), dash cooldown 1 s (2 s), max HP 5 (3), Fireballs 8 (5); a Heart pickup heals 5 (its Amount) and a Fireball Charge gives 8 (its Amount), so both refill fully
+      - each difficulty has its own saves in a profile (Normal = the profile's own fields, Easy = its `easy` section); Start From Checkpoint follows the current difficulty
+      - the Complete Screen's grades are the same in both
+      - HUD: 5 hearts and 8 Fireball slots exist; only as many as the Player's max show, the rest hide (layouts close up)
+      - Save Load cards show each record as Easy over Normal (Easy raised in green, Normal lowered in red): Obstacle: 🚩 = Checkpoint, 💎 = Crystals collected; Combat: 🗡️ = Waves cleared (rendered from the Segoe UI Emoji font into `ProfileIcons.png`, the flag pole recolored dark brown; also on the Load buttons) (icons in the TMP Sprite Asset ProfileIcons)
     
   - Pause Menu
     - Resume Button to resume game and close Pause Menu
-    - Respawn Button to respawn Player at checkpoint
+    - Respawn Button (under Resume) to respawn Player at checkpoint without dying; in the Combat level it restarts the current Wave (full HP and Fireballs)
     - Exit To Main Menu Button to enter Main Menu
     - Save And Exit To Main Menu Button to save and enter Main Menu
     - Exit Game Button to close Game
@@ -151,6 +179,7 @@ NOTIFY CHANGE:
       - when trigger, apply effect and disappear
       - Heart Collectible type:
         - effect: Player HP + 1
+        - look: matte red (Materials/Collectibles/Heart.mat), a soft pink Glow light (intensity 1.5)
       - Star Collectible type:
         - effect: complete level
   
@@ -321,4 +350,4 @@ NOTIFY CHANGE:
   - Obstacle level:
   - Puzzle level:
   - Combat level:
-    - HUD: HP, Arrow (Fireball) count, Minimap
+    - HUD: HP, Arrow (Fireball) count, Minimap (done, see spec_level_combat.md)

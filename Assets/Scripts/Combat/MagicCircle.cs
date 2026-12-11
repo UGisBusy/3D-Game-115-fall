@@ -64,7 +64,7 @@ public class MagicCircle : MonoBehaviour
     private float groundOffset = 0.03f; // lift above the floor to avoid z-fighting
 
     [SerializeField]
-    private float groundCheckDistance = 3f;
+    private float groundCheckDistance = 50f; // long, so it still finds the floor under a high jump
 
     // Layout as a fraction of radius.
     private const float OuterRing = 1f;

@@ -8,6 +8,7 @@ using UnityEngine;
 ///  - Touching the Player hurts it and knocks it back. A dashing Player is invincible,
 ///    so dashing through an enemy does nothing (spec).
 ///  - Moves with a Rigidbody (gravity on, rotation frozen) by setting its horizontal velocity.
+///  - Falling below Fall Death Y (fell through the floor) kills it like a hit would.
 ///
 /// Setup (prefab):
 ///  - Pivot at the feet, body at least ~1m tall so flat arrows (fired at ~1m) can hit it.
@@ -52,6 +53,14 @@ public abstract class Enemy : MonoBehaviour, IDamageable
     [SerializeField]
     protected float knockbackDuration = 0.3f;
 
+    [Header("Fall")]
+    [Tooltip(
+        "Dies when its feet drop below this world height (fell through or off the floor). "
+            + "Combat arena floor is at 0."
+    )]
+    [SerializeField]
+    protected float fallDeathY = -5f;
+
     [Header("Pushed")]
     [SerializeField]
     protected float pushDamping = 8f; // how fast a push on this enemy fades (same feel as the Player)
@@ -88,6 +97,15 @@ public abstract class Enemy : MonoBehaviour, IDamageable
     {
         if (IsDead)
             return;
+
+        // Fell below the floor (glitched through it or off the edge): it can't come back, so it dies
+        // the normal way, which lets the Wave still be cleared.
+        if (transform.position.y < fallDeathY)
+        {
+            Hp = 0;
+            Die();
+            return;
+        }
 
         float dt = Time.fixedDeltaTime;
         if (pushedTimer > 0f)

@@ -7,8 +7,9 @@ namespace CameraSystem
 {
     /// <summary>
     /// Third-person orbit camera.
-    ///  - Mouse rotates the camera around a pivot (target position + pivotOffset).
-    ///  - Scroll zooms between minDistance and maxDistance.
+    ///  - Mouse (or a controller's right stick) rotates the camera around a pivot (target position + pivotOffset).
+    ///  - Scroll (one step per notch) or the controller's D-pad up / down (held: Pad Zoom Speed per second)
+    ///    zooms between minDistance and maxDistance.
     ///  - Walls between the pivot and the camera pull it in; it eases back out when clear.
     ///  - The target's model is hidden (shadow kept) when the camera gets very close.
     /// Put it on the Main Camera. Do not parent the camera to the target.
@@ -24,14 +25,20 @@ namespace CameraSystem
 
         [Header("Input")]
         [SerializeField]
-        private InputActionReference lookAction; // Value, Vector2 (Mouse delta)
+        private InputActionReference lookAction; // Value, Vector2 (Mouse delta, Gamepad right stick)
 
         [SerializeField]
-        private InputActionReference zoomAction; // Value, Axis (Mouse scroll Y)
+        private InputActionReference zoomAction; // Value, Axis (Mouse scroll Y, Gamepad D-pad Y)
 
         [Header("Rotation")]
         [SerializeField]
         private float mouseSensitivity = 0.15f;
+
+        [Tooltip(
+            "Controller right stick, pushed all the way: degrees per second (x = left / right, y = up / down)."
+        )]
+        [SerializeField]
+        private Vector2 stickSpeed = new(180f, 120f);
 
         [SerializeField]
         private bool invertY;
@@ -54,6 +61,10 @@ namespace CameraSystem
 
         [SerializeField]
         private float zoomStep = 0.5f;
+
+        [Tooltip("Controller D-pad up / down held: distance zoomed per second.")]
+        [SerializeField]
+        private float padZoomSpeed = 4f;
 
         [SerializeField]
         private float zoomSmoothTime = 0.1f;
@@ -193,11 +204,13 @@ namespace CameraSystem
 
         private void HandleRotation()
         {
-            // Mouse delta is already "per frame", so no Time.deltaTime here.
+            // Mouse delta is already "per frame", so no Time.deltaTime here; a stick is a speed, so it is.
             // Settings (GameSettings) scale the sensitivity and can flip the invert.
-            Vector2 delta =
-                lookAction.action.ReadValue<Vector2>()
-                * (mouseSensitivity * GameSettings.Current.mouseSensitivity);
+            Vector2 look = lookAction.action.ReadValue<Vector2>();
+            Vector2 delta = IsGamepad(lookAction.action)
+                ? Vector2.Scale(look, stickSpeed) * Time.deltaTime
+                : look * mouseSensitivity;
+            delta *= GameSettings.Current.mouseSensitivity;
             yaw = Mathf.Repeat(yaw + delta.x, 360f);
             pitch += invertY != GameSettings.Current.invertY ? delta.y : -delta.y;
             pitch = Mathf.Clamp(pitch, minXRotation, maxXRotation);
@@ -205,8 +218,20 @@ namespace CameraSystem
 
         private void HandleZoom()
         {
-            // Use only the sign: scroll size per notch differs between platforms and settings.
             float scroll = zoomAction.action.ReadValue<float>();
+            if (IsGamepad(zoomAction.action))
+            {
+                // D-pad: zooms smoothly for as long as it is held (up = in)
+                if (Mathf.Abs(scroll) > 0.5f)
+                    zoomTarget = Mathf.Clamp(
+                        zoomTarget - Mathf.Sign(scroll) * padZoomSpeed * Time.unscaledDeltaTime,
+                        minDistance,
+                        maxDistance
+                    );
+                return;
+            }
+
+            // Mouse: use only the sign, scroll size per notch differs between platforms and settings.
             if (scroll != 0f)
                 zoomTarget = Mathf.Clamp(
                     zoomTarget - Mathf.Sign(scroll) * zoomStep,
@@ -214,6 +239,9 @@ namespace CameraSystem
                     maxDistance
                 );
         }
+
+        private static bool IsGamepad(InputAction action) =>
+            action.activeControl != null && action.activeControl.device is Gamepad;
 
         // How far the camera can go from the pivot along dir before hitting something.
         private float GetAllowedDistance(Vector3 pivot, Vector3 dir, float wanted)

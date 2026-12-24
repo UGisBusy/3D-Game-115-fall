@@ -12,7 +12,9 @@ namespace UISystem
     ///   Trees, rocks, clouds and other decoration -> not shown
     /// A second camera looks straight down from above the Player and draws into a texture the map image shows.
     /// It only draws the MapLayer: at the start, the models of the level's floors and walls are put on it.
+    /// (Or, with Find Level off, only the Map Models are drawn, by the map camera only; static-batched ones included.)
     ///   The Player moves -> the camera follows, so the Player is always in the middle
+    ///     (Follow Player off: the map camera stays where it is placed in the scene, and the arrow moves instead)
     ///   The Player turns -> the arrow in the middle turns with them; north stays up
     /// Icons with Sonar on (Crystals) send out rings while they are inside the map.
     /// </summary>
@@ -57,7 +59,7 @@ namespace UISystem
         [SerializeField]
         private Color iconOutline = Color.black;
 
-        [Tooltip("How high above the Player the map camera floats.")]
+        [Tooltip("How high above the Player the map camera floats (Follow Player on).")]
         [SerializeField]
         private float height = 40f;
 
@@ -76,6 +78,48 @@ namespace UISystem
         )]
         [SerializeField]
         private Vector2 floorShadowOffset = new(0.6f, -0.6f);
+
+        [Header("Level on the map")]
+        [Tooltip(
+            "On: the level's floors and walls are found on their own (the static box colliders), with drop shadows "
+                + "under floating floors. Off: only the Map Models below are drawn (e.g. the Combat arena, whose floor is a mesh)."
+        )]
+        [SerializeField]
+        private bool findLevel = true;
+
+        [Tooltip(
+            "Models drawn on the map, only by the map camera, so their own layer (and physics) stays. "
+                + "Material: what they look like on the map (empty = the models' own materials)."
+        )]
+        [SerializeField]
+        private MapModels[] mapModels = new MapModels[0];
+
+        [System.Serializable]
+        private class MapModels
+        {
+            public Material material = null; // set in the Inspector
+            public Renderer[] models = new Renderer[0];
+        }
+
+        [Tooltip(
+            "On: the map follows the Player, who stays in the middle. Off: the map camera stays where it is placed "
+                + "in the scene (move it and set its Size to frame e.g. the whole Combat arena); the Player's arrow "
+                + "moves on the map instead."
+        )]
+        [SerializeField]
+        private bool followPlayer = true;
+
+        // One part (sub-mesh) of a Map Model, drawn every frame into the map camera only.
+        private struct MapPart
+        {
+            public Renderer model;
+            public Mesh mesh;
+            public int subMesh;
+            public RenderParams look;
+            public bool baked; // in a static batch: the mesh is the scene's combined mesh, already in world space
+        }
+
+        private readonly List<MapPart> mapParts = new();
 
         [Header("Radar")]
         [Tooltip("Rings and a crosshair drawn over the map.")]
@@ -123,17 +167,39 @@ namespace UISystem
         // Start, not Awake: the floor shadows check what is under each floor, so every collider must be in the physics scene.
         private void Start()
         {
-            ShowLevelOnMap(LayerMask.NameToLayer(MapLayer), LayerMask.NameToLayer(MapOnlyLayer));
+            if (findLevel)
+            {
+                ShowLevelOnMap(
+                    LayerMask.NameToLayer(MapLayer),
+                    LayerMask.NameToLayer(MapOnlyLayer)
+                );
+            }
+
+            CollectMapModels(LayerMask.NameToLayer(MapOnlyLayer));
         }
 
         // LateUpdate, so the camera follows where the Player ended up this frame.
         private void LateUpdate()
         {
             Transform target = player.transform;
-            mapCamera.transform.position = target.position + Vector3.up * height;
+            Vector3 center = mapCamera.transform.position; // Follow Player off: as placed in the scene
+            if (followPlayer)
+            {
+                center = target.position;
+                mapCamera.transform.position = center + Vector3.up * height;
+            }
+
+            // In the middle when following; where the Player is on the still map otherwise.
+            float pixelsPerMeter = PixelsPerMeter();
+            Vector3 offset = target.position - center;
+            playerArrow.anchoredPosition = new Vector2(offset.x, offset.z) * pixelsPerMeter;
             playerArrow.localEulerAngles = new Vector3(0f, 0f, -target.eulerAngles.y);
-            ShowIcons(target.position);
+            ShowIcons(center, pixelsPerMeter);
+            DrawMapModels();
         }
+
+        private float PixelsPerMeter() =>
+            mapImage.rectTransform.rect.width / (2f * mapCamera.orthographicSize);
 
         // Puts the models of the level's floors and walls (the static box colliders) on the map layer,
         // and gives every floating floor a shadow. Only models without a collider move, so physics and ground checks don't change.
@@ -166,6 +232,74 @@ namespace UISystem
                 {
                     AddFloorShadow(box.bounds, mapOnlyLayer, quad);
                 }
+            }
+        }
+
+        // The parts of the Map Models the map camera draws. A model in a static batch only has the scene's combined
+        // mesh (already in world space): its own sub-meshes in it are drawn where they are, not placed again.
+        private void CollectMapModels(int mapOnlyLayer)
+        {
+            foreach (MapModels group in mapModels)
+            {
+                foreach (Renderer model in group.models)
+                {
+                    if (
+                        model == null
+                        || !model.TryGetComponent(out MeshFilter filter)
+                        || filter.sharedMesh == null
+                    )
+                    {
+                        continue;
+                    }
+
+                    bool baked = model.isPartOfStaticBatch && model is MeshRenderer;
+                    int first = baked ? ((MeshRenderer)model).subMeshStartIndex : 0;
+                    Material[] own = model.sharedMaterials;
+                    int count = baked ? own.Length : filter.sharedMesh.subMeshCount;
+
+                    for (int i = 0; i < count; i++)
+                    {
+                        Material material =
+                            group.material != null ? group.material
+                            : own.Length > 0 ? own[Mathf.Min(i, own.Length - 1)]
+                            : null;
+                        if (material == null)
+                        {
+                            continue;
+                        }
+
+                        mapParts.Add(
+                            new MapPart
+                            {
+                                model = model,
+                                mesh = filter.sharedMesh,
+                                subMesh = first + i,
+                                baked = baked,
+                                look = new RenderParams(material)
+                                {
+                                    layer = mapOnlyLayer,
+                                    camera = mapCamera,
+                                    shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off,
+                                    receiveShadows = false,
+                                },
+                            }
+                        );
+                    }
+                }
+            }
+        }
+
+        private void DrawMapModels()
+        {
+            foreach (MapPart part in mapParts)
+            {
+                if (part.model == null || !part.model.gameObject.activeInHierarchy)
+                {
+                    continue;
+                }
+
+                Matrix4x4 place = part.baked ? Matrix4x4.identity : part.model.localToWorldMatrix;
+                Graphics.RenderMesh(part.look, part.mesh, part.subMesh, place);
             }
         }
 
@@ -204,10 +338,9 @@ namespace UISystem
         }
 
         // One image per icon, reused every frame. Extra images are hidden.
-        private void ShowIcons(Vector3 center)
+        private void ShowIcons(Vector3 center, float pixelsPerMeter)
         {
             float mapWidth = mapImage.rectTransform.rect.width;
-            float pixelsPerMeter = mapWidth / (2f * mapCamera.orthographicSize);
             IReadOnlyList<MinimapIcon> icons = MinimapIcon.All;
 
             for (int i = 0; i < icons.Count; i++)

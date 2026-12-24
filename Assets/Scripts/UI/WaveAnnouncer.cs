@@ -9,8 +9,8 @@ namespace UISystem
     ///   A Wave starts (with the spawn warning)  -> Start Format, e.g. "Wave 3 Start!" (no sound)
     ///   A Wave is cleared                       -> Clear Text + a ding (Clear Sound)
     ///   The last Wave is cleared                -> All Clear Text + the ding
-    /// Builds its own overlay canvas (drawn under the Pause / Fail / Complete screens), so it needs nothing in the
-    /// scene but this component. Clear Sound empty = Resources/WaveClear.
+    /// Builds its own overlay canvas, drawn over the HUD (sort order 0) and under the Pause / Fail / Complete screens
+    /// (LevelScreens, sort order 10), so it needs nothing in the scene but this component. Clear Sound empty = Resources/WaveClear.
     /// </summary>
     public class WaveAnnouncer : MonoBehaviour
     {
@@ -54,6 +54,12 @@ namespace UISystem
 
         [SerializeField]
         private float fadeTime = 0.5f;
+
+        [Tooltip(
+            "Canvas sort order: above the HUD's (0), below the Pause / Fail / Complete screens' (LevelScreens, 10)."
+        )]
+        [SerializeField]
+        private int sortingOrder = 5;
 
         private TextMeshProUGUI label;
         private AudioSource audioSource;
@@ -129,7 +135,7 @@ namespace UISystem
             canvasGo.transform.SetParent(transform, false);
             var canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = -10; // under the level's Pause / Fail / Complete screens
+            canvas.sortingOrder = sortingOrder; // over the HUD, under the Pause / Fail / Complete screens
             var scaler = canvasGo.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);

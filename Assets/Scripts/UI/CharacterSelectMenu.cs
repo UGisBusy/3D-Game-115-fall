@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace UISystem
@@ -14,6 +15,7 @@ namespace UISystem
     /// while the game runs, not saved). Back (ESC) goes back to Level Select.
     /// Opens on the last confirmed character. The Preview Stage (the camera and the models) is on only while the
     /// page is open, so it doesn't render for nothing.
+    /// Controller (MenuFocus): the page opens with the selected card focused, and moving onto a card selects it.
     /// </summary>
     public class CharacterSelectMenu : MonoBehaviour
     {
@@ -123,6 +125,11 @@ namespace UISystem
                 grow[i] = Target(i);
                 Place(i);
             }
+
+            if (MenuFocus.UsingGamepad && EventSystem.current != null)
+            {
+                EventSystem.current.SetSelectedGameObject(cards[selected].button.gameObject);
+            }
         }
 
         private void OnDisable()
@@ -135,6 +142,8 @@ namespace UISystem
 
         private void Update() // grow / shrink the cards, pulse the selected Frame
         {
+            FollowControllerFocus();
+
             float step = Time.unscaledDeltaTime / growTime;
             for (int i = 0; i < cards.Length; i++)
             {
@@ -152,6 +161,25 @@ namespace UISystem
             Color color = frame.color;
             color.a = Mathf.Lerp(pulseMinAlpha, 1f, pulse);
             frame.color = color;
+        }
+
+        // The controller moved onto another card: that character is selected, as a click would.
+        private void FollowControllerFocus()
+        {
+            if (!MenuFocus.UsingGamepad || EventSystem.current == null)
+            {
+                return;
+            }
+
+            GameObject focused = EventSystem.current.currentSelectedGameObject;
+            for (int i = 0; i < cards.Length; i++)
+            {
+                if (i != selected && cards[i].button.gameObject == focused)
+                {
+                    Select(i);
+                    return;
+                }
+            }
         }
 
         private float Target(int i) // 1 = the selected card, 0 = the others

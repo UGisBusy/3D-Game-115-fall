@@ -5,12 +5,13 @@ using UnityEngine.UI;
 namespace UISystem
 {
     /// <summary>
-    /// Plays a short click when the pointer moves onto the button (hover only; pressing makes no sound).
+    /// Plays a short click when the pointer moves onto the button (hover only; pressing makes no sound),
+    /// or when the controller moves onto it (selected while MenuFocus.UsingGamepad).
     /// Plays even while the game is paused (Time.timeScale 0, AudioListener paused): menus show exactly then.
     /// One shared 2D AudioSource serves every button.
     /// </summary>
     [RequireComponent(typeof(Selectable))]
-    public class ButtonHoverSound : MonoBehaviour, IPointerEnterHandler
+    public class ButtonHoverSound : MonoBehaviour, IPointerEnterHandler, ISelectHandler
     {
         [SerializeField]
         private AudioClip hoverClip;
@@ -24,7 +25,16 @@ namespace UISystem
 
         private void Awake() => selectable = GetComponent<Selectable>();
 
-        public void OnPointerEnter(PointerEventData eventData)
+        public void OnPointerEnter(PointerEventData eventData) => Play();
+
+        // A mouse click selects too, after its hover already played: only the controller's moves count.
+        public void OnSelect(BaseEventData eventData)
+        {
+            if (MenuFocus.UsingGamepad)
+                Play();
+        }
+
+        private void Play()
         {
             if (hoverClip == null || !selectable.IsInteractable())
                 return;

@@ -1,16 +1,21 @@
 using UISystem;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
 /// Helper for Level Managers.
-/// Control the all screen UI in a level scene (Pause Screen, Settings Screen, Fail Screen, and Complete Screen).
+/// Control the all screen UI in a level scene (Pause Screen, Settings Screen, Fail Screen, and Complete Screen),
+/// and the level timer label in the HUD (the Level Manager sends the time with ShowTime).
 /// The Pause Screen's Settings Button swaps it for the Settings Screen; its Back Button swaps them back.
+/// The Pause Screen's Respawn Button continues the game, then raises LevelEvents.RespawnRequested.
+/// The controller's Back (South): Settings Screen -> Pause Screen, Pause Screen -> continue the game.
 /// The Settings Screen hides the HUD, as its window is too big to keep clear of it.
 /// Buttons only raise LevelTransitions / LevelEvents, so this needs no ref to the Level Manager,
 /// and the same prefab works in every level scene. Keyboard (ESC / Space) is handled by the Level Manager.
 /// On death / Star pickup the Level Manager first fades in the Fail / Complete Panel's background
 /// (ShowFailFade or ShowCompleteFade, then SetFade), then ShowFail / ShowComplete adds the menu.
+/// ShowComplete also plays the results board (LevelResultsScreen): each result's grade, then the stars.
 /// </summary>
 public class LevelUIManager : MonoBehaviour
 {
@@ -20,6 +25,9 @@ public class LevelUIManager : MonoBehaviour
 
     [SerializeField]
     private Button PauseContinueButton;
+
+    [SerializeField]
+    private Button PauseRespawnButton;
 
     [SerializeField]
     private Button PauseSaveButton;
@@ -36,9 +44,6 @@ public class LevelUIManager : MonoBehaviour
 
     [SerializeField]
     private Button SettingsBackButton;
-
-    [SerializeField]
-    private Button SettingsRespawnButton;
 
     [Tooltip("Hidden while the Settings Screen shows. Optional: a level may have no HUD.")]
     [SerializeField]
@@ -80,6 +85,17 @@ public class LevelUIManager : MonoBehaviour
     [Min(0f)]
     private float completeFadeDuration = 2f;
 
+    [Tooltip(
+        "The results board on the Complete Screen (the level's results, their grades and the stars)."
+    )]
+    [SerializeField]
+    private LevelResultsScreen completeResults;
+
+    [Header("Timer")]
+    [Tooltip("The HUD label that shows the level timer (mm:ss.cc).")]
+    [SerializeField]
+    private Text timerText;
+
     private ScreenFade failFade;
     private ScreenFade completeFade;
     private ScreenFade activeFade; // the one SetFade changes
@@ -94,6 +110,9 @@ public class LevelUIManager : MonoBehaviour
             throw new System.NullReferenceException(
                 "Level UI Manager has no Pause Continue Button"
             );
+
+        if (PauseRespawnButton == null)
+            throw new System.NullReferenceException("Level UI Manager has no Pause Respawn Button");
 
         if (PauseSaveButton == null)
             throw new System.NullReferenceException("Level UI Manager has no Pause Save Button");
@@ -112,11 +131,6 @@ public class LevelUIManager : MonoBehaviour
 
         if (SettingsBackButton == null)
             throw new System.NullReferenceException("Level UI Manager has no Settings Back Button");
-
-        if (SettingsRespawnButton == null)
-            throw new System.NullReferenceException(
-                "Level UI Manager has no Settings Respawn Button"
-            );
 
         // Fail Screen UI elements checks
         if (FailPanel == null)
@@ -138,9 +152,17 @@ public class LevelUIManager : MonoBehaviour
         if (CompleteMenuButton == null)
             throw new System.NullReferenceException("Level UI Manager has no Complete Menu Button");
 
+        if (completeResults == null)
+            throw new System.NullReferenceException("Level UI Manager has no Complete Results");
+
+        if (timerText == null)
+            throw new System.NullReferenceException("Level UI Manager has no Timer Text");
+
         BindButtons();
         failFade = new ScreenFade(FailPanel);
         completeFade = new ScreenFade(CompletePanel);
+
+        ShowTime(0f);
 
         // nothing is shown until the Level Manager asks
         HideAll();
@@ -151,13 +173,13 @@ public class LevelUIManager : MonoBehaviour
     {
         // Pause Screen
         PauseContinueButton.onClick.AddListener(LevelTransitions.RaiseContinueRequested);
+        PauseRespawnButton.onClick.AddListener(Respawn);
         PauseSaveButton.onClick.AddListener(LevelEvents.RaiseSaveRequested);
         PauseSettingsButton.onClick.AddListener(ShowSettings);
         PauseMenuButton.onClick.AddListener(LevelTransitions.RaiseExitRequested);
 
         // Settings Screen (still in the Level Manager's Pause state, so ESC continues the game from here too)
         SettingsBackButton.onClick.AddListener(ShowPause);
-        SettingsRespawnButton.onClick.AddListener(QuickRespawn);
 
         // Fail Screen
         FailRetryButton.onClick.AddListener(LevelTransitions.RaiseRetryRequested);
@@ -172,11 +194,11 @@ public class LevelUIManager : MonoBehaviour
 
     private void ShowSettings() => ShowOnly(SettingsPanel);
 
-    // Back to playing first, as the Player can only die there. Then it dies at once and respawns like any death.
-    private void QuickRespawn()
+    // Back to playing first (the Level Manager only respawns in Play), then respawn.
+    private void Respawn()
     {
         LevelTransitions.RaiseContinueRequested();
-        LevelEvents.RaiseQuickRespawnRequested();
+        LevelEvents.RaiseRespawnRequested();
     }
 
     public float FailFadeDuration => failFadeDuration;
@@ -194,9 +216,54 @@ public class LevelUIManager : MonoBehaviour
 
     public void ShowFail() => ShowFull(FailPanel, failFade);
 
-    public void ShowComplete() => ShowFull(CompletePanel, completeFade);
+    // results: the level's results, top to bottom as the board's rows; their reveal starts now.
+    public void ShowComplete(LevelResult[] results)
+    {
+        ShowFull(CompletePanel, completeFade);
+        completeResults.Play(results);
+    }
+
+    // Space on the Complete Screen: true if it skipped the results reveal to its end
+    // (then the same press must not also leave the screen).
+    public bool SkipCompleteResults()
+    {
+        if (!completeResults.IsPlaying)
+            return false;
+        completeResults.Skip();
+        return true;
+    }
 
     public void HideAll() => ShowOnly(null);
+
+    // Controller Back. Keyboard ESC is the Level Manager's Pause (continues from both screens).
+    private void Update()
+    {
+        Gamepad pad = Gamepad.current;
+        if (
+            pad == null
+            || !pad.buttonSouth.wasPressedThisFrame
+            || SettingsMenu.IsRebinding
+            || MenuFocus.ConsumesBack // it stopped adjusting a slider
+        )
+            return;
+        if (SettingsPanel.activeSelf)
+            ShowPause();
+        else if (PausePanel.activeSelf)
+            LevelTransitions.RaiseContinueRequested();
+    }
+
+    private void OnDestroy() => MenuFocus.WaitForNavigation = false; // back in the Main Menu
+
+    // ---------------- Timer ----------------
+
+    public void ShowTime(float seconds) => timerText.text = FormatTime(seconds);
+
+    // mm:ss.cc, minutes keep counting past 59
+    public static string FormatTime(float seconds)
+    {
+        int centiseconds = Mathf.FloorToInt(Mathf.Max(0f, seconds) * 100f);
+        return $"{centiseconds / 6000:00}:{centiseconds / 100 % 60:00}.{centiseconds % 100:00}";
+    }
 
     private void StartFade(GameObject panel, ScreenFade fade)
     {
@@ -216,6 +283,9 @@ public class LevelUIManager : MonoBehaviour
 
     private void ShowOnly(GameObject panel)
     {
+        // Controller: Fail and Complete keep South for their Confirm until the D-pad / stick picks a button.
+        MenuFocus.WaitForNavigation = panel == FailPanel || panel == CompletePanel;
+
         PausePanel.SetActive(PausePanel == panel);
         SettingsPanel.SetActive(SettingsPanel == panel);
         FailPanel.SetActive(FailPanel == panel);

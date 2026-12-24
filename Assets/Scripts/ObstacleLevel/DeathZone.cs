@@ -18,7 +18,7 @@ namespace ObstacleLevel
 
         private void OnTriggerEnter(Collider other)
         {
-            if (other.TryGetComponent(out Player player))
+            if (other.TryGetComponent(out Player player) && !player.IsDead)
             {
                 player.Kill();
             }

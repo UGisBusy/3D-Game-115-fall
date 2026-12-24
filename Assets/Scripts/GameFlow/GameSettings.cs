@@ -8,6 +8,7 @@ using UnityEngine.InputSystem;
 ///   Music  -> volume and mute of the music (EffectSystem.MusicPlayer, which ignores AudioListener.volume)
 ///   Camera -> mouse sensitivity (multiplies OrbitCamera's own) and invert Y
 ///   HUD    -> shown or hidden (UISystem.HudVisibility)
+///   Dash   -> dash toward the camera's forward (default) or the character's front (PlayerSystem.DashState)
 ///   Keys   -> the Player's rebound keys (UISystem.SettingsMenu rebinds them, PlayerInputReader loads them)
 /// Change Current, then call Save: it applies the Sound volume and raises Changed.
 /// </summary>
@@ -25,6 +26,7 @@ public static class GameSettings
         public float mouseSensitivity = 1f;
         public bool invertY;
         public bool showHud = true;
+        public bool dashTowardFacing; // false = toward the camera's forward, true = the character's front
         public string bindings = ""; // InputActionAsset.SaveBindingOverridesAsJson
     }
 

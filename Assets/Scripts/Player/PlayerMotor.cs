@@ -78,6 +78,11 @@ namespace PlayerSystem
         public Vector3 OwnVelocity => rb.linearVelocity - lastCarryVelocity;
         public bool CanJump => IsGrounded && !IsJumpBlocked;
 
+        // Difficulty (Player.UseEasyStats): replace the Inspector values.
+        public void SetMoveSpeed(float speed) => moveSpeed = speed;
+
+        public void SetJumpVelocity(float velocity) => jumpVelocity = velocity;
+
         public float SpeedMultiplier
         {
             get

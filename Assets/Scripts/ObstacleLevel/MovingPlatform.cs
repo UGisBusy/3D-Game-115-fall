@@ -227,12 +227,16 @@ namespace ObstacleLevel
                 return;
             }
 
-            // A box is placed directly, which skips collisions.
-            Vector3 sideways = new(step.x, 0f, step.z);
+            if (!rider.TryGetComponent(out PushableBox box))
+            {
+                rider.MovePosition(rider.position + step); // anything else loose on it
+                return;
+            }
 
+            // A wall in the box's way: it stays, the platform goes on without it.
+            Vector3 sideways = new(step.x, 0f, step.z);
             if (
                 sideways != Vector3.zero
-                && rider.TryGetComponent(out PushableBox box)
                 && box.FreeDistance(sideways.normalized, sideways.magnitude, riders)
                     < sideways.magnitude
             )
@@ -240,7 +244,10 @@ namespace ObstacleLevel
                 step -= sideways;
             }
 
-            rider.transform.position += step; // a box locks its X and Z, so it is placed directly from the transform, not the Rigidbody
+            // The platform's velocity for this step (see PushableBox.Carry): smoothed like the platform.
+            // Setting its Transform made it jerk (a teleport skips the smoothing), and MovePosition doesn't move it
+            // at all while its X and Z are locked.
+            box.Carry(step / Time.fixedDeltaTime);
         }
     }
 }

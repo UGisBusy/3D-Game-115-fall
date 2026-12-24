@@ -13,7 +13,9 @@ namespace EffectSystem
     ///   Day Night Cycle turned off   -> Star Music
     /// If no need change music: add the music clip to the AudioSource, leave Day Night Cycle, Night Music and Star Music empty.
     /// The old clip fades out and the new one fades in. Without a Day Night Cycle the one clip just loops.
-    /// This will be putted on AudioSource with the music clip, Loop and Play On Awake on.
+    /// This will be putted on AudioSource with the music clip and Loop on, Play On Awake off: it starts the music
+    /// itself once the Music volume is set (Play On Awake would play it at the AudioSource's own volume for a moment
+    /// while the scene loads, even with the music muted).
     /// </summary>
     [RequireComponent(typeof(AudioSource))]
     public class MusicPlayer : MonoBehaviour
@@ -47,6 +49,8 @@ namespace EffectSystem
         private void Awake()
         {
             source = GetComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.volume = 0f; // silent until Apply sets the Music volume
             source.ignoreListenerVolume = true;
             source.ignoreListenerPause = true; // keeps playing when the level pauses every sound
             dayMusic = source.clip;
@@ -63,6 +67,12 @@ namespace EffectSystem
         {
             GameSettings.Changed += Apply;
             Apply();
+
+            // only now, at the right volume (a disabled AudioSource stops, so this also restarts it)
+            if (!source.isPlaying && source.clip != null)
+            {
+                source.Play();
+            }
         }
 
         private void OnDisable()
@@ -108,7 +118,7 @@ namespace EffectSystem
             Apply();
         }
 
-        // From the cycle alone, so a loaded game gets the right music too: the saved CycleTime, and the Star
+        // From the cycle alone, so a loaded game gets the right music too: the saved level timer, and the Star
         // revealed again on load turns the cycle off.
         private AudioClip ClipNow()
         {

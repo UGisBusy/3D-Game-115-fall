@@ -94,7 +94,7 @@ namespace PlayerSystem
         private void OnCollected(Collectible collectible)
         {
             if (collectible.Type == CollectibleType.Arrow)
-                AddArrows(collectible.Amount);
+                AddArrows(pickupAmount > 0 ? pickupAmount : collectible.Amount);
         }
 
         // Inspector readout only.
@@ -108,7 +108,8 @@ namespace PlayerSystem
         internal void Tick(float dt, bool allowed)
         {
             var input = player.Input;
-            bool wantsCharge = allowed && input.AttackHeld && Arrows > 0;
+            // only on the ground: in the air (jumped / walked off a ledge) the charge drains as if let go
+            bool wantsCharge = allowed && input.AttackHeld && Arrows > 0 && player.Motor.IsGrounded;
 
             if (shotFacingLeft > 0f)
             {
@@ -202,6 +203,26 @@ namespace PlayerSystem
             PlayerEvents.RaiseArrowsChanged(Arrows);
             PlayerEvents.RaiseArrowFired(pos, dir);
         }
+
+        // Player.TakeHit: a hit empties the whole charge at once (the circle disappears).
+        // Still holding the button afterwards starts a new charge from 0.
+        public void CancelCharge()
+        {
+            ChargeProgress = 0f;
+            ClearChargeCircle();
+        }
+
+        // Difficulty (Player.UseEasyStats): the max, also given on every Spawn.
+        public void SetMaxArrows(int max)
+        {
+            maxArrows = Mathf.Max(1, max);
+            startArrows = maxArrows;
+        }
+
+        // Difficulty (Player.UseEasyStats): Fireballs a Fireball Charge pickup gives, instead of its own Amount.
+        public void SetPickupAmount(int amount) => pickupAmount = Mathf.Max(1, amount);
+
+        private int pickupAmount; // > 0: replaces the pickup's own Amount
 
         public void AddArrows(int amount)
         {

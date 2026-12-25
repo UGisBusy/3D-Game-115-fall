@@ -59,6 +59,7 @@ NOTIFY CHANGE:
     - Start Button to start corresponding level at start point
     - Start From Checkpoint Button to start corresponding level at checkpoint
       - its label shows the save it loads: Obstacle "Load [flag] checkpoint", Combat "Load [sword] Wave to fight" (1-based); nothing saved: [icon] 0, greyed out
+    - Level preview: each window's picture is a screenshot of its level (`LevelPreview_Obstacle` / `LevelPreview_Combat` in `Sprites/UI/Menu`, cropped to the 564 x 364 frame and saved at twice that size)
     - Story icon (a brown pixel-art "i" with a darker right / bottom edge, `UI_Info`) in each level window's lower-right corner: hovering it, or moving the controller onto it, pops up the level's story in a speech bubble (`HoverTip`: Title "Obstacle Level:" / "Combat Level:" centered with a brown underline, then the story in Message, left-aligned with extra line spacing).
     - the tip bubbles (stories and Dash Mode) use Liberation Serif Bold (`Assets/Fonts`, OFL, its license beside it), made into a dynamic TextMeshPro font at runtime by `HoverTip`'s Font File Not a button to look at: a Button with Transition None, only so the controller can reach it; no sound, clicking does nothing
     - Mode Button (bottom middle) toggles the difficulty: Normal / Easy (`GameDifficulty`, remembered in PlayerPrefs)

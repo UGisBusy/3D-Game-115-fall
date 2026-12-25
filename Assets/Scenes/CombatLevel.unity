@@ -1823,6 +1823,7 @@ GameObject:
   - component: {fileID: 56423768}
   - component: {fileID: 56423767}
   - component: {fileID: 56423766}
+  - component: {fileID: 56423770}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -1830,6 +1831,18 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &56423770
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 56423764}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4df2fd9f8fa83142820fc72fa6236b0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UISystem.HudVisibility
 --- !u!224 &56423765
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1908,7 +1921,7 @@ Canvas:
   m_OverridePixelPerfect: 0
   m_SortingBucketNormalizedSize: 0
   m_VertexColorAlwaysGammaSpace: 0
-  m_AdditionalShaderChannelsFlag: 0
+  m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
   m_SortingOrder: 0
@@ -4455,7 +4468,7 @@ MonoBehaviour:
   PauseMenuButton: {fileID: 423828269}
   SettingsPanel: {fileID: 1362531999}
   SettingsBackButton: {fileID: 1362531998}
-  Hud: {fileID: 0}
+  Hud: {fileID: 56423770}
   FailPanel: {fileID: 574524407}
   FailRetryButton: {fileID: 1573472373}
   FailSaveButton: {fileID: 113083246}
@@ -56828,17 +56841,17 @@ MonoBehaviour:
   firstWaveDelay: 3
   waveBreak: 5
   timeGrades:
-    a: 150
-    b: 210
-    c: 300
+    a: 300
+    b: 400
+    c: 500
   damageGrades:
-    a: 0
-    b: 2
-    c: 4
+    a: 2
+    b: 5
+    c: 8
   missedShotGrades:
-    a: 0
-    b: 3
-    c: 6
+    a: 2
+    b: 5
+    c: 8
   respawnGrades:
     a: 0
     b: 1
